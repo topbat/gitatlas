@@ -247,6 +247,22 @@ importers:
         specifier: ^3.0.0
         version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.8)(tsx@4.23.15)
 
+  services/coach-worker:
+    dependencies:
+      '@gitatlas/shared':
+        specifier: workspace:^
+        version: link:../../packages/shared
+      zod:
+        specifier: ^3.24.0
+        version: 3.25.76
+    devDependencies:
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.8)(tsx@4.23.15)
+
   services/collector:
     dependencies:
       '@gitatlas/db':

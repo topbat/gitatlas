@@ -1,0 +1,175 @@
+# GitAtlas K8s 清单（V2）
+# 前提：镜像已由 CI 推送（ghcr.io/topbat/gitatlas/<svc>:sha）
+# 数据面：Postgres/Redis/ClickHouse 使用云托管（Neon/Upstash/ClickHouse Cloud），不进集群
+# 多区域：本清单为单区域模板；多区域 = 复制本清单至第二 region + 全局入口（Cloudflare）就近路由读
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gitatlas
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gitatlas-secrets
+  namespace: gitatlas
+type: Opaque
+stringData:
+  DATABASE_URL: "postgres://…"        # 从 secret manager 注入，勿提交真实值
+  DEEPSEEK_API_KEY: "…"
+  GITHUB_TOKEN: "…"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: gitatlas
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: api } }
+  template:
+    metadata: { labels: { app: api } }
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/topbat/gitatlas/api:latest
+          ports: [{ containerPort: 4000 }]
+          envFrom: [{ secretRef: { name: gitatlas-secrets } }]
+          resources:
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { cpu: 1, memory: 512Mi }
+          readinessProbe:
+            httpGet: { path: /health, port: 4000 }
+            initialDelaySeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: gitatlas
+spec:
+  selector: { app: api }
+  ports: [{ port: 80, targetPort: 4000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-gateway
+  namespace: gitatlas
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: ai-gateway } }
+  template:
+    metadata: { labels: { app: ai-gateway } }
+    spec:
+      containers:
+        - name: ai-gateway
+          image: ghcr.io/topbat/gitatlas/ai-gateway:latest
+          ports: [{ containerPort: 4100 }]
+          envFrom: [{ secretRef: { name: gitatlas-secrets } }]
+          resources:
+            requests: { cpu: 250m, memory: 192Mi }
+            limits: { cpu: 500m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-gateway
+  namespace: gitatlas
+spec:
+  selector: { app: ai-gateway }
+  ports: [{ port: 80, targetPort: 4100 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: translator
+  namespace: gitatlas
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: translator } }
+  template:
+    metadata: { labels: { app: translator } }
+    spec:
+      containers:
+        - name: translator
+          image: ghcr.io/topbat/gitatlas/translator:latest
+          env:
+            - name: GATEWAY_URL
+              value: "http://ai-gateway.gitatlas.svc.cluster.local/v1"
+          ports: [{ containerPort: 4100 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: translator
+  namespace: gitatlas
+spec:
+  selector: { app: translator }
+  ports: [{ port: 80, targetPort: 4100 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: diagram-builder
+  namespace: gitatlas
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: diagram-builder } }
+  template:
+    metadata: { labels: { app: diagram-builder } }
+    spec:
+      containers:
+        - name: diagram-builder
+          image: ghcr.io/topbat/gitatlas/diagram-builder:latest
+          ports: [{ containerPort: 4310 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: diagram-builder
+  namespace: gitatlas
+spec:
+  selector: { app: diagram-builder }
+  ports: [{ port: 80, targetPort: 4310 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: gitatlas
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: web } }
+  template:
+    metadata: { labels: { app: web } }
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/topbat/gitatlas/web:latest
+          ports: [{ containerPort: 3000 }]
+          env:
+            - name: NEXT_PUBLIC_API_URL
+              value: "http://api.gitatlas.svc.cluster.local"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: gitatlas
+spec:
+  selector: { app: web }
+  ports: [{ port: 80, targetPort: 3000 }]
+---
+# HPA：api 与 ai-gateway 按 CPU 扩缩（AI 并发受 DeepSeek 账号限额约束，上限保守）
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: api
+  namespace: gitatlas
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: api }
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
