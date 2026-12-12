@@ -5,6 +5,7 @@ import { MockProvider } from "./providers/mock.js";
 import { DeepSeekProvider } from "./providers/deepseek.js";
 import { PRICING, estimateCost } from "./pricing.js";
 import { UsageLedger } from "./usage.js";
+import { SemanticCache } from "./cache.js";
 import { CompleteRequestSchema, type Provider, type CompleteRequest, type CompletionResult } from "./types.js";
 
 export { CompleteRequestSchema } from "./types.js";
@@ -27,6 +28,7 @@ export function buildGatewayServer(options?: {
   ];
   const ledger = new UsageLedger();
   const capUsd = options?.perRequestCapUsd ?? 1.0;
+  const cache = new SemanticCache();
 
   const app = fastify({ logger: false });
 
@@ -40,6 +42,14 @@ export function buildGatewayServer(options?: {
     const providerName = process.env.DEEPSEEK_API_KEY ? "deepseek" : "mock";
     const provider = providers.find((p) => p.name === providerName) ?? providers[0]!;
 
+    const key = SemanticCache.key(body, model);
+    const cached = cache.get(key);
+    if (cached) {
+      const result = { ...cached, usage: { ...cached.usage, costUsd: 0 } };
+      ledger.record(body.task, model, result.usage, true);
+      return { ...result, cached: true };
+    }
+
     const result = await provider.complete(body, model);
 
     if (result.usage.costUsd > capUsd) {
@@ -49,11 +59,15 @@ export function buildGatewayServer(options?: {
         capUsd,
       });
     }
+    cache.set(key, result);
     ledger.record(body.task, model, result.usage);
     return result;
   });
 
-  app.get("/usage", async () => ledger.snapshot());
+  app.get("/usage", async () => ({
+    byTask: ledger.snapshot(),
+    cacheSize: cache.size,
+  }));
 
   return app;
 }
