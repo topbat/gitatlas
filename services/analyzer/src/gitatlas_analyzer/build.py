@@ -9,7 +9,9 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from .adapters import EXT_TO_LANG, STATUS, get_extractor
 from .adapters.base import PythonImport, RawImport
@@ -162,3 +164,53 @@ def build_module_dep_ir(
         "fan_out": rank_map["fan_out"],
     }
     return ir, metrics
+
+
+# ---------------------------------------------------------------------------
+# 文件级 import 边（组件图 / 时序图共用）
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class FileEdge:
+    """文件级 import 边（解析单元=文件，confidence 口径与模块级一致）。"""
+
+    src: str  # file:<posix rel>
+    dst: str
+    confidence: float
+    evidence: dict[str, Any]  # {"file": rel, "line": n}
+
+
+def file_node_confidence(rel: str) -> float:
+    """文件节点 confidence：所在语言的适配器为 regex 启发式则 0.6，否则 0.9。"""
+    lang = EXT_TO_LANG.get(Path(rel).suffix.lower())
+    if lang and STATUS.modes.get(lang, "regex") == "regex":
+        return CONF_HEURISTIC
+    return CONF_EXPLICIT
+
+
+def build_file_import_edges(root: Path, scan: ScanResult) -> list[FileEdge]:
+    """文件级 import 边：与模块依赖图同源（collect_raw_imports + resolve_*），
+    仅解析单元不同（scan_files 的文件单元）。去重保留最高 confidence。"""
+    go_module = read_go_module(root)
+    resolve_ctx = load_resolve_context(root)
+    edge_map: dict[tuple[str, str], FileEdge] = {}
+    for file_rel, _uid, imp, imp_conf, mode in collect_raw_imports(scan):
+        if isinstance(imp, PythonImport):
+            dst, heuristic = resolve_python(imp, file_rel, scan)
+        elif isinstance(imp, RawImport):
+            dst, heuristic = resolve_raw(imp, file_rel, scan, go_module, resolve_ctx)
+        else:  # pragma: no cover
+            continue
+        src = scan.file_to_unit.get(file_rel)
+        if src is None or dst is None or dst == src:
+            continue  # 外部依赖 / 自引用不建边
+        conf = _edge_confidence(imp_conf, mode, heuristic)
+        ev = {"file": file_rel, "line": int(imp.line)}
+        key = (src, dst)
+        existing = edge_map.get(key)
+        if existing is None or conf > existing.confidence:
+            edge_map[key] = FileEdge(
+                src=src, dst=dst, confidence=conf, evidence=ev
+            )
+    return [edge_map[k] for k in sorted(edge_map)]

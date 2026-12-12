@@ -86,6 +86,41 @@ def iter_source_files(root: Path) -> list[tuple[Path, str]]:
     return out
 
 
+# TS/JS 目录导入的 index 文件优先级（确定性：从左到右第一个命中）
+_TS_INDEX_PREFS = ("index.ts", "index.tsx", "index.js", "index.jsx", "index.mjs", "index.cjs")
+
+
+def scan_files(root: Path) -> ScanResult:
+    """文件级扫描：每个源文件自成单元（id = ``file:<posix rel>``）。
+
+    组件图 / 时序图共用：与 scan_modules 同一套 resolve_* 复用方式，但解析单元
+    为文件。目录 -> 入口文件映射（供包/目录导入的文件级落点，deepest-first 下
+    文件命中优先）：
+    - 含 __init__.py 的目录 -> 该 __init__ 文件单元（Python 包导入）；
+    - 含 index.* 的目录     -> 该 index 文件单元（TS/JS 目录导入）。
+    """
+    result = ScanResult(root=root)
+    for abspath, lang in iter_source_files(root):
+        rel = _rel_posix(abspath, root)
+        uid = f"file:{rel}"
+        unit = ModuleUnit(id=uid, label=Path(rel).stem, path=rel, is_file_unit=True)
+        unit.files.append(rel)
+        unit.langs.add(lang)
+        _add_unit(result, unit)
+    dirs = sorted({p.rsplit("/", 1)[0] for p in result.file_to_unit if "/" in p})
+    for d in dirs:
+        init = f"{d}/__init__.py"
+        if init in result.file_to_unit:
+            result.unit_of_dir[d] = result.file_to_unit[init]
+            continue
+        for idx in _TS_INDEX_PREFS:
+            cand = f"{d}/{idx}"
+            if cand in result.file_to_unit:
+                result.unit_of_dir[d] = result.file_to_unit[cand]
+                break
+    return result
+
+
 def _walk(root: Path):
     """os.walk 的确定性排序版（按名字排序，保证输出可复现）。"""
     stack = [root]

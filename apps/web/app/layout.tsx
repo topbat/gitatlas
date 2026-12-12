@@ -1,4 +1,5 @@
 import "./globals.css";
+import { AppShell } from "@/components/AppShell";
 
 export const metadata = {
   title: "GitAtlas · 码图志",
@@ -8,7 +9,9 @@ export const metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN">
-      <body>{children}</body>
+      <body>
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }

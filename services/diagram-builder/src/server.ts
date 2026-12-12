@@ -39,7 +39,7 @@ export async function buildServer(): Promise<FastifyInstance> {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT ?? 4310);
   buildServer()
-    .listen({ port, host: "127.0.0.1" })
+    .then((app) => app.listen({ port, host: "127.0.0.1" }))
     .then((address) => console.log(`diagram-builder listening on ${address}`))
     .catch((err: unknown) => {
       console.error(err);

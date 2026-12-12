@@ -1,8 +1,15 @@
 import { describe, it, expect } from "vitest";
 import { buildCoachPlan } from "./coach.js";
 
-const all = ["A1_architecture","A2_tradeoffs","A3_modules","A4_abstractions","A5_principles","A6_scenarios","A7_comparison"]
-  .map((id) => ({ id }));
+const all = [
+  { id: "A1_architecture" },
+  { id: "A2_tradeoffs" },
+  { id: "A3_modules" },
+  { id: "A4_abstractions" },
+  { id: "A5_principles" },
+  { id: "A6_scenarios" },
+  { id: "A7_comparison" },
+] as const;
 
 describe("coach", () => {
   it("new learner: 1 chapter/day + review day", () => {
@@ -28,7 +35,7 @@ describe("coach", () => {
   });
 
   it("partial chapters keep teach order", () => {
-    const plan = buildCoachPlan("demo", [{ id: "A7_comparison" }, { id: "A1_architecture" }], "mid");
+    const plan = buildCoachPlan("demo", [{ id: "A7_comparison" }, { id: "A1_architecture" }] as const, "mid");
     expect(plan.days[0]!.chapters).toEqual(["A1_architecture", "A7_comparison"]);
   });
 });

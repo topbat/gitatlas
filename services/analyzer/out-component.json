@@ -1,0 +1,245 @@
+{
+  "ir": {
+    "version": "ir/v1",
+    "repoId": 0,
+    "commitSha": "29a6893a69e837cbd60992955308449e88a3f06a",
+    "diagramType": "component",
+    "nodes": [
+      {
+        "id": "file:app/__init__.py",
+        "kind": "file",
+        "layer": "svc",
+        "label": "__init__.py",
+        "confidence": 0.9,
+        "path": "app/__init__.py",
+        "group": "g:root",
+        "pagerank": 0.05789861
+      },
+      {
+        "id": "file:app/api.py",
+        "kind": "file",
+        "layer": "api",
+        "label": "api.py",
+        "confidence": 0.9,
+        "path": "app/api.py",
+        "group": "g:root",
+        "pagerank": 0.10711242
+      },
+      {
+        "id": "file:app/domain/__init__.py",
+        "kind": "file",
+        "layer": "domain",
+        "label": "__init__.py",
+        "confidence": 0.9,
+        "path": "app/domain/__init__.py",
+        "group": "g:domain",
+        "pagerank": 0.05789861
+      },
+      {
+        "id": "file:app/domain/cart.py",
+        "kind": "file",
+        "layer": "domain",
+        "label": "cart.py",
+        "confidence": 0.9,
+        "path": "app/domain/cart.py",
+        "group": "g:domain",
+        "pagerank": 0.15945627
+      },
+      {
+        "id": "file:app/infra/__init__.py",
+        "kind": "file",
+        "layer": "infra",
+        "label": "__init__.py",
+        "confidence": 0.9,
+        "path": "app/infra/__init__.py",
+        "group": "g:infra",
+        "pagerank": 0.05789861
+      },
+      {
+        "id": "file:app/infra/db.py",
+        "kind": "file",
+        "layer": "infra",
+        "label": "db.py",
+        "confidence": 0.9,
+        "path": "app/infra/db.py",
+        "group": "g:infra",
+        "pagerank": 0.20497905
+      },
+      {
+        "id": "file:app/main.py",
+        "kind": "file",
+        "layer": "entry",
+        "label": "main.py",
+        "confidence": 0.9,
+        "path": "app/main.py",
+        "group": "g:root",
+        "pagerank": 0.05789861
+      },
+      {
+        "id": "file:app/svc/__init__.py",
+        "kind": "file",
+        "layer": "svc",
+        "label": "__init__.py",
+        "confidence": 0.9,
+        "path": "app/svc/__init__.py",
+        "group": "g:svc",
+        "pagerank": 0.05789861
+      },
+      {
+        "id": "file:app/svc/orders.py",
+        "kind": "file",
+        "layer": "svc",
+        "label": "orders.py",
+        "confidence": 0.9,
+        "path": "app/svc/orders.py",
+        "group": "g:svc",
+        "pagerank": 0.23895922
+      }
+    ],
+    "edges": [
+      {
+        "src": "file:app/api.py",
+        "dst": "file:app/infra/db.py",
+        "type": "import",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/api.py",
+          "line": 4
+        }
+      },
+      {
+        "src": "file:app/api.py",
+        "dst": "file:app/svc/orders.py",
+        "type": "import",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/api.py",
+          "line": 3
+        }
+      },
+      {
+        "src": "file:app/domain/cart.py",
+        "dst": "file:app/svc/orders.py",
+        "type": "import",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/domain/cart.py",
+          "line": 3
+        }
+      },
+      {
+        "src": "file:app/main.py",
+        "dst": "file:app/api.py",
+        "type": "import",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/main.py",
+          "line": 10
+        }
+      },
+      {
+        "src": "file:app/svc/orders.py",
+        "dst": "file:app/domain/cart.py",
+        "type": "import",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/svc/orders.py",
+          "line": 3
+        }
+      },
+      {
+        "src": "file:app/svc/orders.py",
+        "dst": "file:app/infra/db.py",
+        "type": "import",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/svc/orders.py",
+          "line": 4
+        }
+      }
+    ],
+    "groups": [
+      {
+        "id": "g:domain",
+        "label": "domain",
+        "confidence": 0.9,
+        "evidence": [
+          "app/domain/*"
+        ]
+      },
+      {
+        "id": "g:infra",
+        "label": "infra",
+        "confidence": 0.9,
+        "evidence": [
+          "app/infra/*"
+        ]
+      },
+      {
+        "id": "g:root",
+        "label": "(root)",
+        "confidence": 0.9,
+        "evidence": [
+          "*"
+        ]
+      },
+      {
+        "id": "g:svc",
+        "label": "svc",
+        "confidence": 0.9,
+        "evidence": [
+          "app/svc/*"
+        ]
+      }
+    ]
+  },
+  "metrics": {
+    "circles": [
+      [
+        "file:app/domain/cart.py",
+        "file:app/svc/orders.py"
+      ]
+    ],
+    "pagerank": {
+      "file:app/__init__.py": 0.05789861,
+      "file:app/api.py": 0.10711242,
+      "file:app/domain/__init__.py": 0.05789861,
+      "file:app/domain/cart.py": 0.15945627,
+      "file:app/infra/__init__.py": 0.05789861,
+      "file:app/infra/db.py": 0.20497905,
+      "file:app/main.py": 0.05789861,
+      "file:app/svc/__init__.py": 0.05789861,
+      "file:app/svc/orders.py": 0.23895922
+    },
+    "fan_in": {
+      "file:app/__init__.py": 0,
+      "file:app/api.py": 1,
+      "file:app/domain/__init__.py": 0,
+      "file:app/domain/cart.py": 1,
+      "file:app/infra/__init__.py": 0,
+      "file:app/infra/db.py": 2,
+      "file:app/main.py": 0,
+      "file:app/svc/__init__.py": 0,
+      "file:app/svc/orders.py": 2
+    },
+    "fan_out": {
+      "file:app/__init__.py": 0,
+      "file:app/api.py": 2,
+      "file:app/domain/__init__.py": 0,
+      "file:app/domain/cart.py": 1,
+      "file:app/infra/__init__.py": 0,
+      "file:app/infra/db.py": 0,
+      "file:app/main.py": 1,
+      "file:app/svc/__init__.py": 0,
+      "file:app/svc/orders.py": 2
+    },
+    "module": "app",
+    "depth": 0
+  }
+}

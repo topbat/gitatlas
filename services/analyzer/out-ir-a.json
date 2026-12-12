@@ -1,0 +1,188 @@
+{
+  "ir": {
+    "version": "ir/v1",
+    "repoId": 0,
+    "commitSha": "29a6893a69e837cbd60992955308449e88a3f06a",
+    "diagramType": "module_dep",
+    "nodes": [
+      {
+        "id": "mod:app",
+        "kind": "module",
+        "layer": "entry",
+        "label": "app",
+        "confidence": 0.9,
+        "path": "app",
+        "group": "g:app",
+        "pagerank": 0.07773607
+      },
+      {
+        "id": "mod:app/domain",
+        "kind": "module",
+        "layer": "domain",
+        "label": "domain",
+        "confidence": 0.9,
+        "path": "app/domain",
+        "group": "g:app",
+        "pagerank": 0.19540505
+      },
+      {
+        "id": "mod:app/infra",
+        "kind": "module",
+        "layer": "infra",
+        "label": "infra",
+        "confidence": 0.9,
+        "path": "app/infra",
+        "group": "g:app",
+        "pagerank": 0.22844288
+      },
+      {
+        "id": "mod:app/svc",
+        "kind": "module",
+        "layer": "svc",
+        "label": "svc",
+        "confidence": 0.9,
+        "path": "app/svc",
+        "group": "g:app",
+        "pagerank": 0.27686819
+      },
+      {
+        "id": "mod:web",
+        "kind": "module",
+        "layer": "svc",
+        "label": "web",
+        "confidence": 0.9,
+        "path": "web",
+        "group": "g:web",
+        "pagerank": 0.07773607
+      },
+      {
+        "id": "mod:web/helpers",
+        "kind": "module",
+        "layer": "svc",
+        "label": "helpers",
+        "confidence": 0.9,
+        "path": "web/helpers",
+        "group": "g:web",
+        "pagerank": 0.14381173
+      }
+    ],
+    "edges": [
+      {
+        "src": "mod:app",
+        "dst": "mod:app/infra",
+        "type": "import",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/api.py",
+          "line": 4
+        }
+      },
+      {
+        "src": "mod:app",
+        "dst": "mod:app/svc",
+        "type": "import",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/api.py",
+          "line": 3
+        }
+      },
+      {
+        "src": "mod:app/domain",
+        "dst": "mod:app/svc",
+        "type": "import",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/domain/cart.py",
+          "line": 3
+        }
+      },
+      {
+        "src": "mod:app/svc",
+        "dst": "mod:app/domain",
+        "type": "import",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/svc/orders.py",
+          "line": 3
+        }
+      },
+      {
+        "src": "mod:app/svc",
+        "dst": "mod:app/infra",
+        "type": "import",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/svc/orders.py",
+          "line": 4
+        }
+      },
+      {
+        "src": "mod:web",
+        "dst": "mod:web/helpers",
+        "type": "import",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "web/client.ts",
+          "line": 2
+        }
+      }
+    ],
+    "groups": [
+      {
+        "id": "g:app",
+        "label": "app",
+        "confidence": 0.9,
+        "evidence": [
+          "app/*"
+        ]
+      },
+      {
+        "id": "g:web",
+        "label": "web",
+        "confidence": 0.9,
+        "evidence": [
+          "web/*"
+        ]
+      }
+    ]
+  },
+  "metrics": {
+    "circles": [
+      [
+        "mod:app/domain",
+        "mod:app/svc"
+      ]
+    ],
+    "pagerank": {
+      "mod:app": 0.07773607,
+      "mod:app/domain": 0.19540505,
+      "mod:app/infra": 0.22844288,
+      "mod:app/svc": 0.27686819,
+      "mod:web": 0.07773607,
+      "mod:web/helpers": 0.14381173
+    },
+    "fan_in": {
+      "mod:app": 0,
+      "mod:app/domain": 1,
+      "mod:app/infra": 2,
+      "mod:app/svc": 2,
+      "mod:web": 0,
+      "mod:web/helpers": 1
+    },
+    "fan_out": {
+      "mod:app": 2,
+      "mod:app/domain": 1,
+      "mod:app/infra": 0,
+      "mod:app/svc": 2,
+      "mod:web": 1,
+      "mod:web/helpers": 0
+    }
+  }
+}

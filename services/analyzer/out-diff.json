@@ -1,0 +1,14 @@
+{
+  "diff": {
+    "added_nodes": [],
+    "removed_nodes": [],
+    "added_edges": [],
+    "removed_edges": [],
+    "moved": [
+      {
+        "from": "file:web/client.ts",
+        "to": "file:web/ui/client.ts"
+      }
+    ]
+  }
+}

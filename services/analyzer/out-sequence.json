@@ -1,0 +1,153 @@
+{
+  "ir": {
+    "version": "ir/v1",
+    "repoId": 0,
+    "commitSha": "29a6893a69e837cbd60992955308449e88a3f06a",
+    "diagramType": "sequence",
+    "nodes": [
+      {
+        "id": "file:app/main.py",
+        "kind": "file",
+        "layer": "entry",
+        "label": "main.py",
+        "confidence": 0.9,
+        "path": "app/main.py"
+      },
+      {
+        "id": "file:app/api.py",
+        "kind": "file",
+        "layer": "api",
+        "label": "api.py",
+        "confidence": 0.9,
+        "path": "app/api.py"
+      },
+      {
+        "id": "file:app/svc/orders.py",
+        "kind": "file",
+        "layer": "svc",
+        "label": "orders.py",
+        "confidence": 0.9,
+        "path": "app/svc/orders.py"
+      },
+      {
+        "id": "file:app/domain/cart.py",
+        "kind": "file",
+        "layer": "domain",
+        "label": "cart.py",
+        "confidence": 0.9,
+        "path": "app/domain/cart.py"
+      },
+      {
+        "id": "file:app/infra/db.py",
+        "kind": "file",
+        "layer": "infra",
+        "label": "db.py",
+        "confidence": 0.9,
+        "path": "app/infra/db.py"
+      }
+    ],
+    "edges": [
+      {
+        "src": "file:app/main.py",
+        "dst": "file:app/api.py",
+        "type": "http",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/main.py",
+          "line": 10
+        },
+        "seq": 1
+      },
+      {
+        "src": "file:app/api.py",
+        "dst": "file:app/infra/db.py",
+        "type": "call",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/api.py",
+          "line": 4
+        },
+        "seq": 2
+      },
+      {
+        "src": "file:app/api.py",
+        "dst": "file:app/svc/orders.py",
+        "type": "call",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/api.py",
+          "line": 3
+        },
+        "seq": 3
+      },
+      {
+        "src": "file:app/svc/orders.py",
+        "dst": "file:app/domain/cart.py",
+        "type": "call",
+        "confidence": 0.9,
+        "origin": "static",
+        "evidence": {
+          "file": "app/svc/orders.py",
+          "line": 3
+        },
+        "seq": 4
+      }
+    ],
+    "groups": []
+  },
+  "metrics": {
+    "fan_in": {
+      "file:app/main.py": 0,
+      "file:app/api.py": 1,
+      "file:app/svc/orders.py": 1,
+      "file:app/domain/cart.py": 1,
+      "file:app/infra/db.py": 1
+    },
+    "fan_out": {
+      "file:app/main.py": 1,
+      "file:app/api.py": 2,
+      "file:app/svc/orders.py": 1,
+      "file:app/domain/cart.py": 0,
+      "file:app/infra/db.py": 0
+    },
+    "steps": 4,
+    "warnings": []
+  },
+  "steps": [
+    {
+      "from": "file:app/main.py",
+      "to": "file:app/api.py",
+      "label": "GET /orders",
+      "seq": 1,
+      "file": "app/main.py",
+      "line": 10
+    },
+    {
+      "from": "file:app/api.py",
+      "to": "file:app/infra/db.py",
+      "label": "call",
+      "seq": 2,
+      "file": "app/api.py",
+      "line": 4
+    },
+    {
+      "from": "file:app/api.py",
+      "to": "file:app/svc/orders.py",
+      "label": "call",
+      "seq": 3,
+      "file": "app/api.py",
+      "line": 3
+    },
+    {
+      "from": "file:app/svc/orders.py",
+      "to": "file:app/domain/cart.py",
+      "label": "call",
+      "seq": 4,
+      "file": "app/svc/orders.py",
+      "line": 3
+    }
+  ]
+}

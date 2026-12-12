@@ -14,14 +14,15 @@ export type RepoFileSnapshot = {
 
 type StackId = Runbook["stack"];
 
-/** 栈识别（RESEARCH §10.5：manifest 识别 ~85% 精度） */
+/** 栈识别（RESEARCH §10.5：manifest 识别 ~85% 精度）。key 存在性判定（空文件也算） */
 export function detectStack(files: Record<string, string>): StackId {
-  if (files["docker-compose.yml"] || files["docker-compose.yaml"] || files["compose.yaml"]) return "compose";
-  if (files["Dockerfile"]) return "docker";
-  if (files["Cargo.toml"]) return "rust";
-  if (files["go.mod"]) return "go";
-  if (files["package.json"]) return "node";
-  if (files["pyproject.toml"] || files["requirements.txt"] || files["setup.py"]) return "python";
+  const has = (k: string) => k in files;
+  if (has("docker-compose.yml") || has("docker-compose.yaml") || has("compose.yaml")) return "compose";
+  if (has("Dockerfile")) return "docker";
+  if (has("Cargo.toml")) return "rust";
+  if (has("go.mod")) return "go";
+  if (has("package.json")) return "node";
+  if (has("pyproject.toml") || has("requirements.txt") || has("setup.py")) return "python";
   return "unknown";
 }
 

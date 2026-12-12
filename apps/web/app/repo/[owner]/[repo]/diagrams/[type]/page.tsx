@@ -6,8 +6,8 @@
  */
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Brand } from "@/components/Brand";
 import { DiagramFlow } from "@/components/DiagramFlow";
+import { DemoBadge, SkeletonBlock } from "@/components/ui";
 import { useApi } from "@/lib/api";
 import { demoDiagramRow, demoRepoBySlug } from "@/lib/demo-data";
 
@@ -22,19 +22,23 @@ export default function DiagramPage() {
 
   return (
     <div className="container container-wide">
-      <Brand subtitle={`${fullName} · ${params.type}`} />
       <div className="crumbs">
         <Link href={`/repo/${fullName}`}>← 返回 {fullName}</Link>
       </div>
 
-      <DiagramFlow ir={d.ir} layout={d.layout} fullName={fullName} commitSha={d.commitSha} />
+      <div className="page-head">
+        <h1 className="page-h1">
+          <span className="mono">{params.type}</span> 图视图
+          {!diagramQ.live && <span style={{ marginLeft: 12 }}><DemoBadge /></span>}
+        </h1>
+        <p className="page-sub">
+          节点 {d.ir.nodes.length} · 边 {d.ir.edges.length} · commit{" "}
+          <span className="mono">{d.commitSha.slice(0, 7)}</span> ·{" "}
+          {d.layout ? "使用 API layout 坐标" : "无 layout，网格兜底坐标"}
+        </p>
+      </div>
 
-      <p className="meta" style={{ marginTop: 10 }}>
-        <span className="mono">GET /v1/repos/{repo.id}/diagrams/{params.type}</span> · commit{" "}
-        <span className="mono">{d.commitSha.slice(0, 7)}</span> · 节点 {d.ir.nodes.length} · 边{" "}
-        {d.ir.edges.length} · {d.layout ? "使用 API layout 坐标" : "无 layout，网格兜底坐标"}{" "}
-        {!diagramQ.live && <span className="badge badge-demo">演示数据</span>}
-      </p>
+      <DiagramFlow ir={d.ir} layout={d.layout} fullName={fullName} commitSha={d.commitSha} />
     </div>
   );
 }

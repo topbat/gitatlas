@@ -24,11 +24,11 @@ export class Bm25 {
     const scored = this.docs.map((tf, index) => {
       const len = [...tf.values()].reduce((a, b) => a + b, 0);
       let score = 0;
-      for (const t of qTokens) {
+      for (const t of qTokens.keys()) {
         const f = tf.get(t) ?? 0;
         if (!f) continue;
         const idf = Math.log(1 + (n - (this.df.get(t) ?? 0) + 0.5) / ((this.df.get(t) ?? 0) + 0.5));
-        score += idf * ((f * (k1 + 1)) / (f + k1 * (1 - this.b + this.b * (len / (this.avgLen || 1)))));
+        score += idf * ((f * (this.k1 + 1)) / (f + this.k1 * (1 - this.b + this.b * (len / (this.avgLen || 1)))));
       }
       return { index, score };
     });

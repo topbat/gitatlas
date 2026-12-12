@@ -3,7 +3,7 @@
  * 输入：深读章节摘要 + 用户水平/目标天数；输出：按天计划 + 里程碑 + 复习安排。
  */
 import { z } from "zod";
-import { DEEP_DIVE_CHAPTERS, type ChapterDoc } from "@gitatlas/shared";
+import { DEEP_DIVE_CHAPTERS, type ChapterDoc, type DeepDiveChapterId } from "@gitatlas/shared";
 
 export const UserLevel = z.enum(["new", "mid", "senior"]);
 export type UserLevel = z.infer<typeof UserLevel>;
@@ -39,7 +39,7 @@ const TEACH_ORDER = [
   "A5_principles",
   "A6_scenarios",
   "A7_comparison",
-];
+] as const satisfies readonly DeepDiveChapterId[];
 
 const PRACTICE: Record<string, string> = {
   A1_architecture: "画出 Context 图，标注 3 个外部依赖",
@@ -53,7 +53,7 @@ const PRACTICE: Record<string, string> = {
 
 export function buildCoachPlan(
   repo: string,
-  chapters: Array<Pick<ChapterDoc, "id">>,
+  chapters: ReadonlyArray<Pick<ChapterDoc, "id">>,
   level: UserLevel,
   goalDays?: number,
 ): CoachPlan {

@@ -27,7 +27,7 @@ const root = process.cwd();
 start("gateway", "pnpm", ["--filter", "@gitatlas/ai-gateway", "dev"], root, { PORT: "4100" });
 start("translator", "pnpm", ["--filter", "@gitatlas/translator", "dev"], root, { PORT: "4200", GATEWAY_URL: "http://localhost:4100" });
 start("diagram", "pnpm", ["--filter", "@gitatlas/diagram-builder", "dev"], root, { PORT: "4310" });
-start("api", "pnpm", ["--filter", "@gitatlas/api", "dev"], root, { PORT: "4000" });
+start("api", "pnpm", ["--filter", "@gitatlas/api", "dev:demo"], root, { PORT: "4000" });
 start("web", "pnpm", ["--filter", "@gitatlas/web", "dev"], root, {
   NEXT_PUBLIC_API_URL: "http://localhost:4000",
   NEXT_PUBLIC_TRANSLATOR_URL: "http://localhost:4200",

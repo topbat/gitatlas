@@ -5,6 +5,12 @@ edges.origin 仅允许 static/derived —— 本分析器只产 static（确定�
 LLM 禁止连线，LLM 在 Phase 3 只允许补 groups / label / edge label。
 
 本文件同时提供 zod schema 的 Python 等价校验（validate_ir），用于渲染前兜底。
+
+关于 IrEdge.seq（可选字段，时序图专用）：
+- ir.ts 的 IrEdgeSchema 是普通 zod object（非 .strict()），未知键在 TS 侧 .parse()
+  时被剥离，因此 TS 契约无需改动；
+- seq 仅 Python 侧使用（步骤序号、排序），TS 消费时序步骤走输出顶层的
+  steps: [{from, to, label, seq, file, line}]（与 IR 同级的顶层键）。
 """
 
 from __future__ import annotations
@@ -81,6 +87,9 @@ class IrEdge:
     evidence: dict[str, Any] | None = None
     confidence: float = 0.8
     origin: str = "static"
+    # 时序图步骤序号（可选）。仅 Python 侧使用；ir.ts (zod 非严格 object) 会剥离
+    # 未知键，TS 消费侧经输出顶层 steps 传递（见文件头注释）。
+    seq: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {
@@ -92,6 +101,8 @@ class IrEdge:
         }
         if self.evidence is not None:
             d["evidence"] = self.evidence
+        if self.seq is not None:
+            d["seq"] = self.seq
         return d
 
 
@@ -198,6 +209,11 @@ def validate_ir(ir: dict[str, Any]) -> list[str]:
         conf = e.get("confidence", 0.8)
         if not isinstance(conf, (int, float)) or not 0 <= conf <= 1:
             errors.append(f"edge {src}->{dst}: confidence must be within [0,1]")
+        seq = e.get("seq")
+        if seq is not None and (
+            not isinstance(seq, int) or isinstance(seq, bool) or seq < 0
+        ):
+            errors.append(f"edge {src}->{dst}: seq must be non-negative int")
         ev = e.get("evidence")
         if ev is not None:
             if not isinstance(ev, dict) or not isinstance(ev.get("file"), str):

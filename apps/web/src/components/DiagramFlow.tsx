@@ -6,7 +6,7 @@
  * - 节点点击 → 侧栏展示 label/path/line/confidence + 「在 GitHub 打开」；
  * - 画布深色 #0B1220，节点青色边框。
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Background,
   BackgroundVariant,
@@ -23,6 +23,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { DiagramIr, DiagramLayout, IrNode } from "@/lib/types";
+import { DIAGRAM_BASE, exportMermaid, probeService } from "@/lib/services";
 
 type AtlasNodeData = { node: IrNode };
 type AtlasFlowNode = Node<AtlasNodeData, "atlas">;
@@ -61,6 +62,50 @@ export function DiagramFlow({
   commitSha: string;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  /* ---------- Mermaid 导出（services/diagram-builder POST /v1/export/mermaid） ---------- */
+  const [svcUp, setSvcUp] = useState<boolean | null>(null); // null = 探活中
+  const [exporting, setExporting] = useState(false);
+  const [mappingCount, setMappingCount] = useState<number | null>(null);
+  const [exportMsg, setExportMsg] = useState<string | null>(null);
+  // 剪贴板写入失败（权限/非安全上下文）时的降级：弹层展示文本手动复制
+  const [mermaidText, setMermaidText] = useState<string | null>(null);
+
+  // 探活：服务不在时按钮置灰（避免点击才暴露失败）
+  useEffect(() => {
+    let cancelled = false;
+    probeService(DIAGRAM_BASE).then((up) => {
+      if (!cancelled) setSvcUp(up);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handleCopyMermaid() {
+    setExporting(true);
+    setExportMsg(null);
+    try {
+      const out = await exportMermaid(ir);
+      if (!out.mermaid) {
+        setExportMsg("该图类型不支持 Mermaid 导出（sequence 类图返回 null）");
+        return;
+      }
+      setMappingCount(out.mapping ? Object.keys(out.mapping).length : null);
+      try {
+        await navigator.clipboard.writeText(out.mermaid);
+        setExportMsg(`已复制 Mermaid（${out.mermaid.length} 字符）`);
+      } catch {
+        setMermaidText(out.mermaid);
+        setExportMsg("剪贴板不可用，请从弹层手动复制");
+      }
+    } catch {
+      setSvcUp(false); // 导出中途失联：立即置灰按钮
+      setExportMsg(`图表服务不可用（${DIAGRAM_BASE}）`);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   const nodeById = useMemo(() => new Map(ir.nodes.map((n) => [n.id, n])), [ir]);
 
@@ -105,8 +150,30 @@ export function DiagramFlow({
       ? `https://github.com/${fullName}/blob/${commitSha}/${selected.path}${selected.line ? `#L${selected.line}` : ""}`
       : null;
 
+  const exportUnavailable = svcUp === false;
+
   return (
-    <div className="diagram-wrap">
+    <>
+      <div className="diagram-toolbar">
+        <button
+          type="button"
+          className="btn"
+          disabled={exportUnavailable || exporting}
+          title={exportUnavailable ? `图表服务不可用（${DIAGRAM_BASE}）` : "调用 diagram-builder 导出并复制 Mermaid"}
+          onClick={handleCopyMermaid}
+        >
+          {exporting ? "导出中…" : "复制 Mermaid"}
+        </button>
+        {mappingCount !== null && (
+          <span className="badge badge-kind">mapping {mappingCount}</span>
+        )}
+        {svcUp === false && (
+          <span className="meta">图表服务不可用（{DIAGRAM_BASE}），导出已置灰</span>
+        )}
+        {exportMsg && <span className="meta">{exportMsg}</span>}
+      </div>
+
+      <div className="diagram-wrap">
       <div className="diagram-canvas">
         <ReactFlow
           nodes={nodes}
@@ -158,5 +225,20 @@ export function DiagramFlow({
         )}
       </aside>
     </div>
+
+      {mermaidText !== null && (
+        <div className="modal-mask" role="dialog" aria-modal="true" onClick={() => setMermaidText(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="card-head" style={{ marginBottom: 0 }}>
+              <h2 style={{ fontSize: 15 }}>Mermaid 源码（剪贴板不可用，请手动复制）</h2>
+              <button type="button" className="btn" onClick={() => setMermaidText(null)}>
+                关闭
+              </button>
+            </div>
+            <pre className="modal-pre">{mermaidText}</pre>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
