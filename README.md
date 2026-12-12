@@ -133,6 +133,19 @@ gitatlas/
 2. 启动 M0 三项验证（100 仓静态索引 / 真实运行 / DeepSeek 成本）。
 3. 验证通过后按 `ROADMAP.md` 进入 MVP 开发。
 
+## 开发
+
+```bash
+pnpm install                 # 依赖（pnpm 12，allowBuilds 已配置）
+pnpm -r build                # 全量构建
+pnpm -r test                 # 全量测试（PGlite 进程内 Postgres，无需 Docker）
+pnpm dev:api                 # Fastify API :4000
+pnpm dev:web                 # Next.js :3000
+docker compose -f docker-compose.dev.yml up -d   # 真实 PG/Redis（可选）
+```
+
+服务矩阵与 V1 开发排期见 [docs/DEV-PLAN.md](docs/DEV-PLAN.md)。
+
 ## 贡献
 
 当前处于设计评审期，欢迎对文档提出纠错与补充（数据源事实、指标口径、成本测算）。流程与规范见 [CONTRIBUTING.md](CONTRIBUTING.md)；行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)；安全问题请勿公开提交，见 [SECURITY.md](SECURITY.md)。

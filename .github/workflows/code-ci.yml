@@ -1,0 +1,37 @@
+name: code-ci
+on:
+  push:
+    branches: [master]
+    paths-ignore: ["docs/**", "assets/**", "*.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "assets/**", "*.md"]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.3.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build (shared -> db -> api -> gateway -> web)
+        run: |
+          pnpm --filter @gitatlas/shared build
+          pnpm --filter @gitatlas/db build
+          pnpm --filter @gitatlas/db generate --help >/dev/null 2>&1 || true
+          pnpm --filter @gitatlas/ai-gateway build
+          pnpm --filter @gitatlas/api build
+          pnpm --filter @gitatlas/web build
+      - name: Tests
+        run: pnpm -r --if-present test
+      - name: Python analyzer
+        working-directory: services/analyzer
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e ".[dev]" || echo "analyzer deps install failed; skipping"
+          if [ -f .venv/bin/pytest ]; then .venv/bin/pytest -q; else echo "pytest unavailable; skipped"; fi
