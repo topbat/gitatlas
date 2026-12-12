@@ -31,6 +31,16 @@
 <img src="assets/logo/gitatlas-mark.svg" width="112" alt="GitAtlas 码图志">
 ```
 
+单色标着色：`<img>` 引用的 SVG 无法继承外部 `currentColor`，请用 CSS `mask`：
+
+```css
+.glyph {
+  width: 96px; height: 96px; background: #0F766E; /* 任意颜色 */
+  -webkit-mask: url("assets/logo/gitatlas-mark-mono.svg") center / contain no-repeat;
+  mask: url("assets/logo/gitatlas-mark-mono.svg") center / contain no-repeat;
+}
+```
+
 ## 导出 PNG / ICO（实施阶段）
 
 ```bash

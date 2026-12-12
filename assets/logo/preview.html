@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitAtlas · 码图志 — 品牌预览</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: #F1F5F9; color: #0B1220; padding: 40px 24px 80px;
+  }
+  h1 { font-size: 28px; margin-bottom: 4px; letter-spacing: -.5px; }
+  p.lead { color: #475569; margin-bottom: 32px; }
+  .grid { display: grid; gap: 24px; max-width: 1080px; }
+  .card { border-radius: 16px; overflow: hidden; border: 1px solid rgba(15,23,42,.1); background: #fff; }
+  .card h2 { font-size: 15px; padding: 12px 16px; color: #334155; font-weight: 600; }
+  .canvas { display: flex; align-items: center; justify-content: center; padding: 32px; }
+  .dark { background: #0B1220; }
+  .grad { background: linear-gradient(135deg, #0f172a, #0e2a2a); }
+  .light { background: #F8FAFC; }
+  img { max-width: 100%; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; }
+  .row .card { flex: 1 1 300px; }
+  .sizes { display: flex; align-items: flex-end; gap: 28px; }
+  .sizes figure { text-align: center; }
+  .sizes figcaption { font-size: 12px; color: #64748B; margin-top: 8px; }
+  .note { max-width: 1080px; margin-top: 28px; color: #475569; font-size: 14px; line-height: 1.8; }
+  code { background: rgba(15,23,42,.06); padding: 2px 6px; border-radius: 6px; font-size: 13px; }
+  .mono-glyph {
+    display: block; width: 96px; height: 96px; background: var(--c, #0B1220);
+    -webkit-mask: url("gitatlas-mark-mono.svg") no-repeat center / contain;
+    mask: url("gitatlas-mark-mono.svg") no-repeat center / contain;
+  }
+  .mono-dark { background: #0B1220; padding: 16px; border-radius: 12px; }
+</style>
+</head>
+<body>
+  <h1>GitAtlas · 码图志 — 品牌资产预览</h1>
+  <p class="lead">设计规范见 <code>docs/BRAND.md</code>；本页仅用于快速目检。</p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>主标 gitatlas-mark.svg</h2>
+      <div class="canvas light">
+        <div class="sizes">
+          <figure><img src="gitatlas-mark.svg" width="192" alt="mark 192"><figcaption>192px</figcaption></figure>
+          <figure><img src="gitatlas-mark.svg" width="96" alt="mark 96"><figcaption>96px</figcaption></figure>
+          <figure><img src="gitatlas-mark.svg" width="48" alt="mark 48"><figcaption>48px</figcaption></figure>
+          <figure><img src="gitatlas-mark.svg" width="24" alt="mark 24"><figcaption>24px（最小）</figcaption></figure>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card">
+        <h2>组合标 · 深色背景 gitatlas-wordmark-dark.svg</h2>
+        <div class="canvas dark"><img src="gitatlas-wordmark-dark.svg" width="520" alt="wordmark dark"></div>
+      </div>
+      <div class="card">
+        <h2>组合标 · 浅色背景 gitatlas-wordmark-light.svg</h2>
+        <div class="canvas light"><img src="gitatlas-wordmark-light.svg" width="520" alt="wordmark light"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>社交分享卡 gitatlas-social.svg（1200×630 → 导出 PNG 供 GitHub social preview）</h2>
+      <div class="canvas light"><img src="gitatlas-social.svg" width="720" alt="social card"></div>
+    </div>
+
+    <div class="row">
+      <div class="card">
+        <h2>单色标（CSS mask 着色演示）</h2>
+        <div class="canvas light sizes">
+          <figure><span class="mono-glyph" style="--c:#0B1220"></span><figcaption>墨 #0B1220</figcaption></figure>
+          <figure><span class="mono-glyph" style="--c:#0F766E"></span><figcaption>深青 #0F766E</figcaption></figure>
+          <figure class="mono-dark"><span class="mono-glyph" style="--c:#F8FAFC"></span><figcaption style="color:#94A3B8">纸白 @ 墨底</figcaption></figure>
+        </div>
+      </div>
+      <div class="card">
+        <h2>favicon.svg</h2>
+        <div class="canvas light sizes">
+          <figure><img src="favicon.svg" width="64" alt="favicon 64"><figcaption>64px</figcaption></figure>
+          <figure><img src="favicon.svg" width="32" alt="favicon 32"><figcaption>32px</figcaption></figure>
+          <figure><img src="favicon.svg" width="16" alt="favicon 16"><figcaption>16px</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="note">
+    检查要点：① 24px 时地图轮廓仍可辨认；② 深浅两种组合标文字对比清晰；③ 图钉与路线在浅色面板上可见。
+    修改 Logo 后运行 <code>git add assets/logo</code> 并同步 <code>README.md</code>。
+  </p>
+</body>
+</html>
