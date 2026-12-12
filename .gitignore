@@ -22,6 +22,7 @@ venv/
 dist/
 build/
 out/
+site/
 .next/
 *.tsbuildinfo
 

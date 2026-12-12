@@ -7,6 +7,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- **CI**：`.github/workflows/ci.yml` — push/PR 时以 mkdocs strict 模式校验文档（导航、内链、语法）。
+- **CD**：`.github/workflows/deploy-pages.yml` — master 推送自动构建并部署 GitHub Pages 文档站点。
+- **Release**：`.github/workflows/release.yml` — 推送 `v*.*.*` tag 自动创建 GitHub Release。
+- **文档站点**：MkDocs Material 配置（`mkdocs.yml`、`requirements.txt`）、站点首页 `docs/index.md`、深浅色自适应 logo。
+- **品牌资产站点副本**：`docs/assets/logo/`（站点内引用，避免外链）。
+
+### Changed
+
+- LICENSE 由专有占位协议改为 **Apache License 2.0**；README 徽章、许可章节与 CONTRIBUTING 贡献条款同步更新。
+
 ### 计划中
 
 - M0 三项验证：100 仓静态索引、100 仓真实运行、DeepSeek 单仓成本实测（见 `docs/ROADMAP.md` §3）。

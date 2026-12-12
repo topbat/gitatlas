@@ -1,0 +1,13 @@
+/* Logo 深浅色主题自适应(Material 官方推荐做法) */
+.light-mode-only {
+  display: none;
+}
+.dark-mode-only {
+  display: none;
+}
+[data-md-color-scheme="default"] .light-mode-only {
+  display: inline-block;
+}
+[data-md-color-scheme="slate"] .dark-mode-only {
+  display: inline-block;
+}

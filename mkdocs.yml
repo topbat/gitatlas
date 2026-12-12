@@ -1,0 +1,74 @@
+# GitAtlas · 码图志 — 文档站点配置
+# 本地预览: mkdocs serve    构建: mkdocs build --strict
+site_name: GitAtlas · 码图志
+site_description: 读懂 GitHub：从「发现」到「跑起来」的开发者学习与研究平台
+site_url: https://topbat.github.io/gitatlas/
+repo_url: https://github.com/topbat/gitatlas
+repo_name: topbat/gitatlas
+edit_uri: edit/master/docs/
+copyright: Copyright &copy; 2026 GitAtlas Project Contributors — Apache-2.0
+strict: true
+
+extra_css:
+  - stylesheets/logo-theme.css
+
+theme:
+  name: material
+  language: zh
+  features:
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.instant
+    - search.suggest
+    - search.highlight
+    - content.action.edit
+    - content.code.copy
+  icon:
+    repo: fontawesome/brands/github
+  favicon: assets/logo/favicon.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: cyan
+      toggle:
+        icon: material/weather-sunny
+        name: 切换到深色模式
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: cyan
+      toggle:
+        icon: material/weather-night
+        name: 切换到浅色模式
+
+nav:
+  - 首页: index.md
+  - 设计文档:
+      - 产品需求 (PRD): PRD.md
+      - 调研报告: RESEARCH.md
+      - 技术架构: ARCHITECTURE.md
+      - AI 能力设计: AI.md
+      - 指标口径: METRICS.md
+      - 路线图: ROADMAP.md
+      - 品牌: BRAND.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: "#"
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.tabbed:
+      alternate_style: true

@@ -67,4 +67,4 @@ lychee --exclude "img.shields.io" README.md docs/*.md
 
 ## 7. 许可说明
 
-本仓库当前为专有内容（见 [LICENSE](LICENSE)）。在你提交 PR 时，默认同意授予维护者将该贡献纳入本项目及后续衍生产品的权利；正式许可确定后会在此更新为对应的贡献者协议（CLA/DCO）。
+本仓库以 [Apache License 2.0](LICENSE) 开源。你提交 PR 时即表示同意该贡献以 Apache-2.0 协议授权给本项目（与 Apache-2.0 第 5 条「提交贡献」条款一致），无需额外签署 CLA/DCO。

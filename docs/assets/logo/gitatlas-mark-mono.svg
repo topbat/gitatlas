@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">GitAtlas 码图志 monochrome mark</title>
+  <desc id="desc">The folded-map glyph in a single color. Use currentColor.</desc>
+  <g fill="currentColor">
+    <path d="M116 168 212 136 212 376 116 408Z"/>
+    <path d="M212 136 300 168 300 408 212 376Z" opacity=".7"/>
+    <path d="M300 168 396 136 396 376 300 408Z" opacity=".45"/>
+  </g>
+</svg>

@@ -14,7 +14,7 @@
   <img alt="version" src="https://img.shields.io/badge/version-0.1.0-2DD4BF?style=flat-square">
   <img alt="docs" src="https://img.shields.io/badge/docs-7%20documents-38BDF8?style=flat-square">
   <img alt="ai" src="https://img.shields.io/badge/AI-DeepSeek--flash%20%2B%20v4--pro-4D6BFE?style=flat-square">
-  <img alt="license" src="https://img.shields.io/badge/license-proprietary%20%28TBD%29-94A3B8?style=flat-square">
+  <img alt="license" src="https://img.shields.io/badge/license-Apache--2.0-94A3B8?style=flat-square">
 </p>
 
 ---
@@ -132,4 +132,4 @@ gitatlas/
 
 ## 许可
 
-本仓库当前为**评估用途的专有内容**（License TBD），详见 [LICENSE](LICENSE)。正式开源与否将在 M0 决策后确定。
+本项目采用 [Apache License 2.0](LICENSE) 开源协议发布。设计文档、品牌资产与后续代码均可自由使用、修改与再分发，须保留版权与许可声明。文档站点：https://topbat.github.io/gitatlas/ 。

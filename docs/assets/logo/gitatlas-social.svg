@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">GitAtlas 码图志 — social preview</title>
+  <desc id="desc">Dark social card with the folded-map mark, the bilingual name and the product tagline.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B1220"/>
+      <stop offset=".6" stop-color="#0B1720"/>
+      <stop offset="1" stop-color="#0E2A2A"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="116" y1="136" x2="396" y2="408" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E2E8F0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="1199" height="629" rx="0" fill="none" stroke="#1E293B"/>
+
+  <g fill="none" stroke="#5EEAD4" stroke-opacity=".07" stroke-width="2">
+    <path d="M-80 520C160 430 320 600 620 500S1040 380 1280 460"/>
+    <path d="M-80 560C160 470 340 640 640 540S1040 420 1280 500"/>
+    <path d="M-80 600C160 510 360 680 660 580S1040 460 1280 540"/>
+  </g>
+
+  <g transform="translate(92 185) scale(0.5078125)">
+    <rect width="512" height="512" rx="116" fill="#0B1220"/>
+    <g fill="none" stroke="#5EEAD4" stroke-opacity=".1" stroke-width="2">
+      <path d="M-30 430C90 370 160 470 300 410S520 330 600 380"/>
+      <path d="M-30 462C90 402 170 502 310 442S520 362 600 412"/>
+      <path d="M-30 494C90 434 180 534 320 474S520 394 600 444"/>
+    </g>
+    <path d="M116 168 212 136 212 376 116 408Z" fill="url(#paper)"/>
+    <path d="M212 136 300 168 300 408 212 376Z" fill="#99F6E4"/>
+    <path d="M300 168 396 136 396 376 300 408Z" fill="#CBD5E1"/>
+    <path d="M212 136V376M300 168V408" stroke="#0B1220" stroke-opacity=".12" stroke-width="6"/>
+    <path d="M146 344C196 304 238 330 282 292S350 232 380 204"
+          fill="none" stroke="#0B1220" stroke-width="10" stroke-linecap="round"/>
+    <g fill="#F59E0B" stroke="#0B1220" stroke-width="4">
+      <circle cx="146" cy="344" r="10"/>
+      <circle cx="238" cy="312" r="10"/>
+      <circle cx="318" cy="262" r="10"/>
+    </g>
+    <path d="M380 178c-13 0-23 10-23 23 0 17 23 39 23 39s23-22 23-39c0-13-10-23-23-23Z"
+          fill="#F59E0B" stroke="#0B1220" stroke-width="4"/>
+    <circle cx="380" cy="202" r="7" fill="#0B1220"/>
+  </g>
+
+  <path d="M400 200V445" stroke="#2DD4BF" stroke-opacity=".35" stroke-width="2"/>
+
+  <g font-family="Inter, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <text x="440" y="304" font-size="108" font-weight="700" letter-spacing="-2" fill="#F8FAFC">GitAtlas</text>
+    <text x="444" y="378" font-size="56" font-weight="600" letter-spacing="6" fill="#2DD4BF">码图志</text>
+    <text x="444" y="438" font-size="30" font-weight="400" fill="#CBD5E1">读懂 GitHub，从发现到跑起来</text>
+    <text x="444" y="492" font-size="20" font-weight="500" letter-spacing=".6" fill="#94A3B8">VERIFIED RUN · ARCHITECTURE DIFF · CITED &amp; CHEAP</text>
+  </g>
+
+  <g font-family="Inter, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <text x="92" y="580" font-size="20" font-weight="500" fill="#64748B">gitatlas.dev</text>
+    <text x="1108" y="580" font-size="18" font-weight="400" fill="#64748B" text-anchor="end">发现 · 评估 · 理解 · 运行 · 追踪</text>
+  </g>
+</svg>
