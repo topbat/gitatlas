@@ -45,5 +45,5 @@
 - 修正防刷方案：`stargazers` 名单接口 2026-07 起仅 admin 可见，账号层检测改用历史事件 + 曲线形态。
 - 修正 MVP 运行方案验收口径：MVP 为静态可执行率 ≥70%（沙箱实跑属 V1）。
 
-[Unreleased]: https://github.com/YOUR_ORG/gitatlas/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/YOUR_ORG/gitatlas/releases/tag/v0.1.0
+[Unreleased]: https://github.com/topbat/gitatlas/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/topbat/gitatlas/releases/tag/v0.1.0
