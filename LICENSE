@@ -1,0 +1,32 @@
+GitAtlas · 码图志 — Proprietary Notice
+=======================================
+
+Copyright (c) 2026 GitAtlas Project. All rights reserved.
+
+This repository (including all documents under docs/, brand assets under
+assets/, and this README) is provided "AS IS" for EVALUATION AND REVIEW
+PURPOSES ONLY.
+
+You may view, clone, and reference this repository for the purpose of
+evaluating or contributing to the GitAtlas project. You may NOT:
+
+  1. Redistribute, republish, or resell any part of this content;
+  2. Use the design documents, metrics definitions, or cost models to
+     build a competing product or service;
+  3. Remove or alter this notice.
+
+Contributions submitted via pull requests are accepted under the terms
+described in CONTRIBUTING.md; submitting a pull request grants the
+project maintainers a perpetual, worldwide, royalty-free right to use,
+modify, and sublicense the contribution as part of GitAtlas.
+
+No open-source license is granted at this time. A final license
+(open-source or proprietary) will be chosen after the M0 validation
+phase and recorded here, and in CHANGELOG.md.
+
+THE CONTENT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY.
+
+Contact: gitatlas (at) placeholder-domain -- replace after domain
+registration. See docs/BRAND.md §1.3 for the naming/legal checklist.

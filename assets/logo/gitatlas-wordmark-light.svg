@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+  <title id="title">GitAtlas 码图志</title>
+  <desc id="desc">GitAtlas wordmark for light backgrounds.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#0B1220"/>
+      <stop offset="1" stop-color="#0E2A2A"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="116" y1="136" x2="396" y2="408" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E2E8F0"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(40 60) scale(0.3515625)">
+    <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+    <g fill="none" stroke="#5EEAD4" stroke-opacity=".08" stroke-width="2">
+      <path d="M-30 430C90 370 160 470 300 410S520 330 600 380"/>
+      <path d="M-30 462C90 402 170 502 310 442S520 362 600 412"/>
+      <path d="M-30 494C90 434 180 534 320 474S520 394 600 444"/>
+    </g>
+    <path d="M116 168 212 136 212 376 116 408Z" fill="url(#paper)"/>
+    <path d="M212 136 300 168 300 408 212 376Z" fill="#99F6E4"/>
+    <path d="M300 168 396 136 396 376 300 408Z" fill="#CBD5E1"/>
+    <path d="M212 136V376M300 168V408" stroke="#0B1220" stroke-opacity=".12" stroke-width="6"/>
+    <path d="M146 344C196 304 238 330 282 292S350 232 380 204"
+          fill="none" stroke="#0B1220" stroke-width="10" stroke-linecap="round"/>
+    <g fill="#F59E0B" stroke="#0B1220" stroke-width="4">
+      <circle cx="146" cy="344" r="10"/>
+      <circle cx="238" cy="312" r="10"/>
+      <circle cx="318" cy="262" r="10"/>
+    </g>
+    <path d="M380 178c-13 0-23 10-23 23 0 17 23 39 23 39s23-22 23-39c0-13-10-23-23-23Z"
+          fill="#F59E0B" stroke="#0B1220" stroke-width="4"/>
+    <circle cx="380" cy="202" r="7" fill="#0B1220"/>
+  </g>
+
+  <g font-family="Inter, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <text x="260" y="140" font-size="84" font-weight="700" letter-spacing="-1.5" fill="#0B1220">GitAtlas</text>
+    <text x="262" y="198" font-size="40" font-weight="600" letter-spacing="4" fill="#0F766E">码图志</text>
+    <text x="262" y="242" font-size="22" font-weight="400" fill="#475569">读懂 GitHub，从发现到跑起来</text>
+    <text x="262" y="272" font-size="16" font-weight="400" letter-spacing=".4" fill="#64748B">THE LIVING ATLAS OF OPEN SOURCE</text>
+  </g>
+</svg>

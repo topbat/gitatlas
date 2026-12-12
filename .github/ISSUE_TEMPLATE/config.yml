@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞报告
+    url: https://github.com/YOUR_ORG/gitatlas/blob/main/SECURITY.md
+    about: 请勿公开提交安全问题，按 SECURITY.md 邮件报告
+  - name: 品牌与命名讨论
+    url: https://github.com/YOUR_ORG/gitatlas/blob/main/docs/BRAND.md
+    about: 命名决策记录与商标注意事项，先读再提

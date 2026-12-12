@@ -1,0 +1,49 @@
+# 更新日志（Changelog）
+
+本项目的所有显著变更都记录在本文件中。
+
+格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
+版本号遵循 [语义化版本 2.0.0](https://semver.org/lang/zh-CN/)。
+
+## [Unreleased]
+
+### 计划中
+
+- M0 三项验证：100 仓静态索引、100 仓真实运行、DeepSeek 单仓成本实测（见 `docs/ROADMAP.md` §3）。
+- 商标与域名检索：gitatlas.dev、@gitatlas handle（见 `docs/BRAND.md` §1.3）。
+- Logo PNG/ICO 构建脚本与 GitHub Social preview 上传。
+
+## [0.1.0] - 2026-12-12
+
+### Added
+
+- **品牌**：确定项目名 GitAtlas（中文名「码图志」）及命名决策记录（`docs/BRAND.md`）。
+- **Logo**：折叠地图主标、单色标、深/浅组合标、社交分享卡、favicon（`assets/logo/`）。
+- **文档**：
+  - `docs/PRD.md` 产品需求（定位、功能地图 D/M/L/R/A/W/C/P、MVP 验收）。
+  - `docs/RESEARCH.md` 调研报告（竞品、数据源、代码分析、本地运行、AI 公司仓库与 MCP/Skill 生态）。
+  - `docs/METRICS.md` 指标口径（增长、使用度、健康度、七维可学习性、可运行度、防刷）。
+  - `docs/ARCHITECTURE.md` 技术架构（14 条关键决策、采集/存储/LLM/部署与成本）。
+  - `docs/AI.md` AI 能力设计（DeepSeek 路由与降级、RAG、Diff 摘要、引用校验、评测体系）。
+  - `docs/ROADMAP.md` 路线图（90 天验证、MVP/V1/V2、预算、风险、KPI、商业化）。
+- **社区文件**：README、CHANGELOG、CONTRIBUTING、CODE_OF_CONDUCT、SECURITY、LICENSE。
+- **仓库卫生**：`.gitignore`、`.editorconfig`、GitHub Issue/PR 模板。
+
+### Changed
+
+- README 全面改写：品牌头图、学习闭环 Mermaid、关键决策速览、路线图、文档索引。
+- 统一各文档口径：
+  - 数据源：GitHub App + ETag 轮询为主，GH Archive/OpenDigger 仅回填与发现。
+  - star 历史：采用 2026-09 上线的 `stargazers/history`（分页 30 周/页、至多 100 页）+ 每日快照校准。
+  - 可学习性评分：统一为七维公式（Docs 22 / Tests 18 / Structure 18 / Contrib 12 / Churn 10 / AgentReady 10 / SizeFit 10），Overall 与 Slice 双输出。
+  - 引用准确率：MVP ≥ 90%，V1 ≥ 95%（不再混用单一目标）。
+  - 里程碑：验证 3 周 + MVP 6 周 + V1 8 周，各文档对齐。
+
+### Fixed
+
+- 修正「GitHub 不提供历史 star 曲线」的过时结论（2026-09 已有官方聚合端点）。
+- 修正防刷方案：`stargazers` 名单接口 2026-07 起仅 admin 可见，账号层检测改用历史事件 + 曲线形态。
+- 修正 MVP 运行方案验收口径：MVP 为静态可执行率 ≥70%（沙箱实跑属 V1）。
+
+[Unreleased]: https://github.com/YOUR_ORG/gitatlas/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/YOUR_ORG/gitatlas/releases/tag/v0.1.0

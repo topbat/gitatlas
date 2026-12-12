@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GitAtlas 码图志 favicon">
+  <rect width="64" height="64" rx="14" fill="#0B1220"/>
+  <path d="M14 24 26 20 26 44 14 48Z" fill="#F8FAFC"/>
+  <path d="M26 20 38 24 38 48 26 44Z" fill="#99F6E4"/>
+  <path d="M38 24 50 20 50 44 38 48Z" fill="#CBD5E1"/>
+  <path d="M18 40C24 36 28 38 34 33S44 27 47 25"
+        fill="none" stroke="#0B1220" stroke-width="2.5" stroke-linecap="round"/>
+  <g fill="#F59E0B">
+    <circle cx="18" cy="40" r="2.2"/>
+    <circle cx="34" cy="33" r="2.2"/>
+    <circle cx="47" cy="25" r="2.2"/>
+  </g>
+</svg>
