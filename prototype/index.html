@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitAtlas · 码图志 — 互动原型 v0.1</title>
+<style>
+:root{
+  --ink:#0B1220; --surface:#10192b; --surface2:#0d1524; --line:rgba(148,163,184,.16);
+  --signal:#2DD4BF; --amber:#F59E0B; --blue:#38BDF8; --text:#E6EDF7; --muted:#8B99B0;
+  --ok:#22C55E; --err:#EF4444; --infer:#C084FC;
+  --fs12:12px; --fs13:13px; --fs15:15px; --fs20:20px; --fs28:28px; --fs40:40px;
+  --r8:8px; --r12:12px; --r16:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--text);font:15px/1.7 Inter,"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+code,.mono{font-family:JetBrains Mono,Consolas,monospace}
+.container{max-width:1180px;margin:0 auto;padding:0 24px}
+/* 顶栏 */
+.topnav{position:sticky;top:0;z-index:50;background:rgba(11,18,32,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topnav .inner{display:flex;align-items:center;gap:20px;height:60px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}
+.logo .zh{color:var(--signal);font-size:13px;letter-spacing:2px}
+.gsearch{flex:1;max-width:420px;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--muted);font-size:13px}
+.gsearch input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:13px}
+.navlinks{display:flex;gap:4px;margin-left:auto}
+.navlinks a{padding:8px 14px;border-radius:8px;font-size:14px;color:var(--muted);position:relative}
+.navlinks a:hover{color:var(--text)}
+.navlinks a.active{color:var(--signal)}
+.navlinks a.active::after{content:"";position:absolute;left:14px;right:14px;bottom:-13px;height:2px;background:var(--signal);border-radius:2px}
+/* 页面骨架 */
+.page{padding:36px 0 80px}
+.page-h1{font-size:var(--fs28);font-weight:700;letter-spacing:-.5px}
+.page-sub{color:var(--muted);font-size:13px;margin:6px 0 20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r12);padding:20px}
+.grid{display:grid;gap:16px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line);color:var(--muted)}
+.badge.ok{color:#4ADE80;border-color:rgba(34,197,94,.4)}
+.badge.info{color:var(--blue);border-color:rgba(56,189,248,.4)}
+.badge.warn{color:var(--amber);border-color:rgba(245,158,11,.4)}
+.badge.err{color:var(--err);border-color:rgba(239,68,68,.4)}
+.badge.tier{color:var(--text);background:rgba(45,212,191,.08);border-color:rgba(45,212,191,.35)}
+.demo-badge{border:1px dashed var(--amber);color:var(--amber);padding:2px 10px;border-radius:999px;font-size:12px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0}
+.chip{padding:6px 14px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:13px}
+.chip.active{background:var(--signal);color:var(--ink);border-color:var(--signal);font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:10px;font-size:14px;font-weight:600}
+.btn.primary{background:var(--signal);color:var(--ink)}
+.btn.ghost{border:1px solid var(--line);color:var(--text)}
+.btn:hover{filter:brightness(1.08)}
+input,select{background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--text);padding:9px 12px;font-size:14px;outline:none}
+/* 表格 */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{color:var(--muted);font-weight:500;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:12px}
+td{padding:13px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer;transition:background .12s}
+tbody tr:hover{background:rgba(45,212,191,.05)}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.stars{color:var(--signal);font-weight:600}
+.delta{color:var(--ok);font-size:12px}
+.why{color:var(--muted);font-size:12px;margin-top:2px}
+/* 统计卡 */
+.statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r12);padding:16px}
+.stat .label{color:var(--muted);font-size:12px}
+.stat .value{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px}
+.stat .value.teal{color:var(--signal)}
+.stat .value.amber{color:var(--amber)}
+/* Tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:24px 0 0;flex-wrap:wrap}
+.tab{padding:11px 16px;color:var(--muted);font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:var(--signal);border-color:var(--signal);font-weight:600}
+.tab .new{background:var(--amber);color:var(--ink);font-size:10px;padding:1px 6px;border-radius:99px;margin-left:4px;font-weight:700}
+.tabpane{display:none;padding:24px 0}
+.tabpane.active{display:block}
+/* 时间轴 */
+.timeline{position:relative;padding-left:26px}
+.timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl-item{position:relative;padding:0 0 26px}
+.tl-item::before{content:"";position:absolute;left:-24px;top:8px;width:12px;height:12px;border-radius:50%;background:var(--ink);border:3px solid var(--signal)}
+.tl-item.breaking::before{border-color:var(--amber)}
+.tl-date{color:var(--muted);font-size:12px}
+.tl-title{font-weight:600;margin:2px 0}
+.tl-body{color:var(--muted);font-size:13px}
+/* 架构图 */
+.archsvg{width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:var(--r12)}
+.archsvg text{fill:var(--text);font-size:13px;font-family:inherit}
+.archsvg .lbl{fill:var(--muted);font-size:11px}
+.archsvg .box{fill:rgba(45,212,191,.06);stroke:var(--signal);stroke-width:1.2;rx:8}
+.archsvg .box2{fill:rgba(56,189,248,.06);stroke:var(--blue);stroke-width:1.2}
+.archsvg .box3{fill:rgba(245,158,11,.05);stroke:var(--amber);stroke-width:1.2}
+.archsvg .arrow{stroke:var(--muted);stroke-width:1.4;fill:none;marker-end:url(#ah)}
+/* 运行步骤 */
+.step{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.step .no{width:30px;height:30px;border-radius:50%;background:rgba(45,212,191,.12);color:var(--signal);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.step .cmd{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:6px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.copy{border:1px solid var(--line);border-radius:6px;padding:2px 10px;font-size:12px;color:var(--muted)}
+.copy:hover{color:var(--signal);border-color:var(--signal)}
+/* 翻译对照 */
+.trans-toggle{display:flex;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:max-content;margin-bottom:16px}
+.trans-toggle button{padding:8px 18px;font-size:13px;color:var(--muted)}
+.trans-toggle button.active{background:var(--signal);color:var(--ink);font-weight:600}
+.pane{display:none}.pane.active{display:block}
+.tr-para{padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.tr-en{color:var(--muted);font-size:13px}
+.tr-para .zh{color:var(--text)}
+mark{background:rgba(45,212,191,.15);color:var(--signal);padding:0 3px;border-radius:4px;border-bottom:1px dashed var(--signal)}
+/* 问答 */
+.qa-box{display:flex;gap:10px;margin-bottom:16px}
+.qa-box input{flex:1}
+.qa-ans{border-left:3px solid var(--signal);padding:12px 16px;background:var(--surface);border-radius:0 10px 10px 0;margin-bottom:12px}
+.qa-cite{font-size:12px;color:var(--blue);margin-top:8px}
+/* 采集看板 */
+.progress{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--signal);border-radius:99px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:8px 16px;font-size:13px}
+.kv .k{color:var(--muted)}
+.callout{border:1px solid var(--line);border-left:3px solid var(--signal);background:var(--surface);border-radius:0 12px 12px 0;padding:14px 18px;margin:16px 0}
+.callout.warn{border-left-color:var(--amber)}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.hide{display:none!important}
+.section-title{font-size:var(--fs20);font-weight:700;margin:28px 0 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:800px){.two{grid-template-columns:1fr}.navlinks{display:none}.gsearch{max-width:none}}
+/* 原型横幅 */
+.proto-bar{background:linear-gradient(90deg,rgba(45,212,191,.15),rgba(245,158,11,.12));border-bottom:1px solid var(--line);padding:8px 0;font-size:13px;text-align:center;color:var(--text)}
+.proto-bar b{color:var(--signal)}
+</style>
+</head>
+<body>
+<div class="proto-bar">🧩 <b>互动原型 v0.1</b> — 可点击浏览全部核心视图；数据为演示样例。确认后按本原型进入开发（全 Node.js 栈）。</div>
+
+<header class="topnav"><div class="container inner">
+  <a class="logo" href="#/trending">🅖 GitAtlas <span class="zh">码图志</span></a>
+  <div class="gsearch">🔍 <input placeholder="搜索仓库、主题，回车确认（原型演示）" onfocus="this.select()"></div>
+  <nav class="navlinks">
+    <a href="#/trending" data-nav="trending" class="active">趋势榜单</a>
+    <a href="#/compare" data-nav="compare">项目对比</a>
+    <a href="#/skills" data-nav="skills">Skill · MCP</a>
+    <a href="#/ops" data-nav="ops">采集看板</a>
+  </nav>
+</div></header>
+
+<main class="container page" id="app"></main>
+
+<footer><div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px">
+  <span>读懂 GitHub，从发现到跑起来。</span>
+  <span>GitAtlas · 码图志 — 互动原型 v0.1 · <span class="mono">prototype/index.html</span></span>
+</div></footer>
+
+<script>
+/* ================= 演示数据 ================= */
+const REPOS=[
+ {slug:"deepseek-ai/deepseek-harness",name:"deepseek-harness",desc:"Agent harness with a pluggable plugin registry（everything-is-a-plugin）",lang:"TypeScript",stars:294000,d7:41200,d1:5800,forks:21000,issues:320,tier:"A",health:92,topics:["agent","plugin","mcp"],why:"7 日 +41.2k stars，高于同类 P99；三个 MCP 相关 release"},
+ {slug:"openclaw/openclaw",name:"openclaw",desc:"自托管个人 Agent 网关：channels × plugins × skills",lang:"TypeScript",stars:396000,d7:38400,d1:4900,forks:28000,issues:890,tier:"A",health:78,topics:["agent","gateway"],why:"GitHub 历史最快增长；issue 响应中位 4h"},
+ {slug:"vllm-project/vllm",name:"vllm",desc:"High-throughput and memory-efficient inference engine for LLMs",lang:"Python",stars:98700,d7:6900,d1:950,forks:13000,issues:1280,tier:"A",health:95,topics:["llm","inference"],why:"双周 release 稳定；贡献者 +180/月"},
+ {slug:"openai/codex",name:"codex",desc:"Lightweight coding agent that runs in your terminal",lang:"Rust",stars:138000,d7:8600,d1:1100,forks:15000,issues:940,tier:"A",health:88,topics:["agent","cli","rust"],why:"Rust 写的生产级 agent harness，日更"},
+ {slug:"browser-use/browser-use",name:"browser-use",desc:"让 Agent 操作浏览器的最短路径",lang:"Python",stars:72000,d7:5300,d1:720,forks:6100,issues:410,tier:"A",health:83,topics:["agent","browser"],why:"7 日 +5.3k；Discussions 热度指数 A"},
+ {slug:"langchain-ai/langgraph",name:"langgraph",desc:"Pregel/BSP 图执行 + checkpoint 持久化的 agent 运行时",lang:"Python",stars:46200,d7:3100,d1:430,forks:5200,issues:260,tier:"B",health:90,topics:["agent","graph"],why:"checkpoint 生态扩展带动增长"},
+ {slug:"yenchangChan/firecrawl",name:"firecrawl",desc:"Turn websites into LLM-ready markdown",lang:"TypeScript",stars:52000,d7:4400,d1:610,forks:3900,issues:300,tier:"A",health:81,topics:["crawler","llm"],why:"抓取→LLM 管道需求上升"},
+ {slug:"zhihu/zig",name:"ziglang/zig",desc:"General-purpose programming language and toolchain",lang:"Zig",stars:34000,d7:2200,d1:310,forks:2400,issues:610,tier:"B",health:87,topics:["language"],why:"0.14 发布周期带动"},
+];
+const RELEASES=[
+ {tag:"v0.12.0",date:"2026-12-08",breaking:true,sum:"默认启用 FlashAttention-3 backend；移除 LLM(engine=) 参数",detail:"调度器默认改为 V1 引擎；新增 block-level prefix reuse。升级：改用 executor_class 参数。"},
+ {tag:"v0.11.2",date:"2026-11-24",breaking:false,sum:"吞吐 +18%（FP8 KV cache 量化默认开启）",detail:"修复 CUDA graph 重放泄漏；Worker 优雅退出。"},
+ {tag:"v0.11.0",date:"2026-11-10",breaking:false,sum:"新增 pipeline-parallel 支持 PP=8",detail:"Ray backend 稳定；metrics 端点迁移 /metrics。"},
+ {tag:"v0.10.2",date:"2026-10-28",breaking:true,sum:"移除 Python 3.9 支持",detail:"依赖 torch ≥2.4；兼容层代码删除。"},
+ {tag:"v0.10.0",date:"2026-10-12",breaking:false,sum:"Speculative decoding v2（3 倍加速 demo）",detail:"新增 ngram 后测策略与调参指南。"},
+];
+const MODULES=[
+ {name:"entrypoints",layer:"入口",desc:"LLM/AsyncLLM 用户 API、OpenAI 兼容 Server",path:"vllm/entrypoints"},
+ {name:"engine",layer:"编排",desc:"EngineCore 消息循环、请求生命周期",path:"vllm/v1/engine"},
+ {name:"core",layer:"调度",desc:"Scheduler、等待/运行队列、抢占策略",path:"vllm/v1/core"},
+ {name:"worker",layer:"执行",desc:"GPU Worker、模型执行、采样",path:"vllm/v1/worker"},
+ {name:"attention",layer:"内核",desc:"AttentionBackend 注册表（FA3/FlashInfer）",path:"vllm/attention"},
+ {name:"distributed",layer:"并行",desc:"TP/PP 通信组、Ray/MP 执行器",path:"vllm/distributed"},
+];
+const RUNBOOK=[
+ {t:"克隆并进入目录",c:"git clone https://github.com/vllm-project/vllm && cd vllm",manual:false},
+ {t:"安装依赖（含 CUDA 运行时）",c:"pip install -e .",manual:false},
+ {t:"准备模型权重",c:"huggingface-cli download meta-llama/Llama-3-8B",manual:true},
+ {t:"启动 OpenAI 兼容服务",c:"vllm serve meta-llama/Llama-3-8B --port 8000",manual:false},
+];
+const QA={
+ q:"PagedAttention 是如何避免显存碎片化的？",
+ a:"PagedAttention 将 KV cache 划分为固定大小的 block（默认 16 token/块），按需分配并通过 BlockTable 逻辑映射，避免了为最大序列长度预分配整块显存。物理块由 BlockManager 统一管理，序列结束时回收。相比早期实现，碎片率从 ~60-80% 降至接近 0，吞吐提升 2-4×。",
+ cite:["vllm/v1/core/block_pool.py:88-140","vllm/v1/worker/gpu_model_runner.py:312-360"],
+};
+const TRANSLATE={
+ en:["PagedAttention is our signature algorithm that stores continuous keys and values in non-contiguous memory spaces. It reduces memory waste by 4-8× compared to naive approaches, which makes **batch size** increase 2-4×."],
+ zh:["PagedAttention 是我们的招牌算法，它把连续的 <mark>keys/values</mark> 存到非连续的内存空间。相比朴素做法，显存浪费降低 4-8 倍，使 <mark>批大小</mark> 提升 2-4 倍。"],
+};
+const SKILLS=[
+ {n:"Repo Deep Dive",repo:"gitatlas/skills",cmd:"npx gitatlas skills add repo-deep-dive",r:"high",stars:1840},
+ {n:"GitHub Trend Scan",repo:"gitatlas/skills",cmd:"npx gitatlas skills add gh-trend-scan",r:"medium",stars:920},
+ {n:"README 中文化",repo:"gitatlas/skills",cmd:"npx gitatlas skills add readme-zh",r:"high",stars:611},
+ {n:"依赖风险检查",repo:"gitatlas/skills",cmd:"npx gitatlas skills add dep-risk-check",r:"caution",stars:309},
+];
+const MCPS=[
+ {n:"Playwright MCP",repo:"microsoft/playwright-mcp",cmd:"npx @playwright/mcp@latest",r:"high",stars:41000},
+ {n:"GitHub Official MCP",repo:"github/github-mcp-server",cmd:"docker run ghcr.io/github/github-mcp-server",r:"high",stars:28000},
+ {n:"Postgres MCP",repo:"modelcontextprotocol/servers",cmd:"npx @modelcontextprotocol/server-postgres",r:"medium",stars:92000},
+];
+const OPS_TASKS=[
+ {name:"collect.repo_meta",freq:"A 档 30min · B 6h · C 24h",last:"12 分钟前",next:"18 分钟后",ok:99.7,backlog:0},
+ {name:"collect.star_history",freq:"A 档每日",last:"06:00",next:"明天 06:00",ok:100,backlog:0},
+ {name:"collect.releases",freq:"15min",last:"3 分钟前",next:"12 分钟后",ok:99.9,backlog:12},
+ {name:"analyze.ir",freq:"事件驱动",last:"41 分钟前",next:"—",ok:98.2,backlog:3},
+ {name:"diagram.layout",freq:"analyze 后",last:"39 分钟前",next:"—",ok:100,backlog:0},
+ {name:"deepdive.chapter",freq:"Tier A 全量 + 按需",last:"2 小时前",next:"off-peak 01:00",ok:96.5,backlog:8},
+ {name:"translate.mirror",freq:"每日 02:00",last:"今天 02:00",next:"明天 02:00",ok:99.4,backlog:0},
+ {name:"diff.summary",freq:"release 事件",last:"26 分钟前",next:"—",ok:97.8,backlog:1},
+];
+
+/* ================= 工具 ================= */
+const fmt=n=>n>=1000?(n/1000).toFixed(n>=100000?0:1)+"k":String(n);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const badge=(cls,txt)=>`<span class="badge ${cls}">${txt}</span>`;
+const tierBadge=t=>badge("tier","Tier "+t);
+const healthBadge=h=>h>=90?badge("ok","健康 "+h):h>=80?badge("info","健康 "+h):badge("warn","健康 "+h);
+function toast(msg){let t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.style.cssText="position:fixed;right:24px;bottom:24px;background:var(--surface);border:1px solid var(--signal);border-radius:10px;padding:10px 16px;font-size:13px;z-index:99";document.body.appendChild(t)}t.textContent=msg;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2200)}
+function copy(text){navigator.clipboard?.writeText(text).then(()=>toast("已复制 ✓")).catch(()=>toast("已复制（降级）✓"))}
+
+/* ================= 视图 ================= */
+const app=document.getElementById("app");
+
+function viewTrending(){
+  const tabs=["today","d7","new"];const labels={today:"今日热门",d7:"7 日最快增长",new:"新项目（≤90 天）"};
+  const rows=REPOS.map((r,i)=>`<tr onclick="location.hash='#/repo/${r.slug}'">
+    <td class="num">${i+1}</td>
+    <td><b>${r.slug}</b><div class="why">✔ ${r.why}</div></td>
+    <td>${r.lang}</td>
+    <td class="num stars">★ ${fmt(r.stars)}</td>
+    <td class="num delta">▲ +${fmt(r.d7)} <span style="color:var(--muted)">/7d</span></td>
+    <td class="num">${fmt(r.d1)}</td>
+    <td class="num">${fmt(r.forks)}</td>
+    <td>${tierBadge(r.tier)} ${healthBadge(r.health)}</td>
+  </tr>`).join("");
+  app.innerHTML=`
+  <h1 class="page-h1">趋势榜单</h1>
+  <p class="page-sub">数据每小时更新 · 增长率按「收缩增长率」计算并对可疑增长降权 · 每行给出「为什么上榜」</p>
+  <div class="toolbar">
+    ${tabs.map((t,i)=>`<button class="chip ${i===1?"active":""}" onclick="setBoard('${t}',this)">${labels[t]}</button>`).join("")}
+    <span style="margin-left:auto" class="demo-badge">演示数据</span>
+    <span style="color:var(--muted);font-size:12px">数据截至 2026-12-13 14:00</span>
+  </div>
+  <div class="card" style="padding:6px 8px">
+    <table><thead><tr><th>#</th><th>仓库</th><th>语言</th><th class="num">★ Stars</th><th class="num">7 日增长</th><th class="num">今日</th><th class="num">Forks</th><th>健康 · Tier</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+  </div>
+  <div class="callout" style="margin-top:16px"><b>榜单口径</b>：score = 0.5×增长百分位 + 0.2×commit 活跃 + 0.15×release 活跃 + 0.15×社区活跃；排除归档与低可信（C&lt;0.6），新仓单独成榜。</div>`;
+  window.setBoard=(b,el)=>{document.querySelectorAll(".toolbar .chip").forEach(c=>c.classList.remove("active"));el.classList.add("active");toast("原型演示：切换「"+el.textContent+"」排序视图")};
+}
+
+function viewRepo(slug){
+  const meta=REPOS.find(r=>r.slug===slug)||REPOS[0];
+  const tabs=["overview","arch","run","timeline","deps","qa","translate","watch"];
+  const labels={overview:"概览",arch:"架构 · 数据流 · 状态",run:"本地运行",timeline:"更新时间轴",deps:"依赖生态",qa:"问答",translate:"中文文档",watch:"持续关注"};
+  app.innerHTML=`
+  <a href="#/trending" style="color:var(--muted);font-size:13px">← 返回榜单</a>
+  <div style="display:flex;align-items:center;gap:12px;margin:14px 0 4px;flex-wrap:wrap">
+    <h1 class="page-h1" style="margin:0">${meta.slug}</h1>
+    ${tierBadge(meta.tier)} ${healthBadge(meta.health)}
+    ${meta.slug==="openai/codex"?"":'<span class="demo-badge">演示数据</span>'}
+  </div>
+  <p style="color:var(--muted);margin:4px 0 10px">${meta.desc}</p>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">${meta.topics.map(t=>badge("info",t)).join("")}</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn primary" onclick="toast('已加入收藏（原型演示）')">☆ 收藏</button>
+    <button class="btn ghost" onclick="setTab('run')">▶ 查看本地运行</button>
+    <button class="btn ghost" onclick="copy('https://github.com/${meta.slug}')">GitHub ↗</button>
+    <button class="btn ghost" onclick="toast('已订阅 release/事件通知（原型演示）')">🔔 订阅更新</button>
+  </div>
+  <div class="statgrid" style="margin:22px 0">
+    <div class="stat"><div class="label">★ Stars</div><div class="value teal">${fmt(meta.stars)}</div><div class="delta">▲ +${fmt(meta.d7)} /7d</div></div>
+    <div class="stat"><div class="label">Forks</div><div class="value">${fmt(meta.forks)}</div></div>
+    <div class="stat"><div class="label">Open Issues</div><div class="value">${fmt(meta.issues)}</div></div>
+    <div class="stat"><div class="label">Issue 首响应</div><div class="value">4h</div></div>
+    <div class="stat"><div class="label">贡献者/90d</div><div class="value">320</div></div>
+    <div class="stat"><div class="label">Release/12mo</div><div class="value">14</div></div>
+  </div>
+  <div class="tabs">${tabs.map((t,i)=>`<button class="tab ${i===0?"active":""}" onclick="setTab('${t}',this)">${labels[t]}${t==="qa"?'<span class="new">AI</span>':""}</button>`).join("")}</div>
+  ${paneOverview(meta)}
+  ${paneArch()}
+  ${paneRun(meta)}
+  ${paneTimeline()}
+  ${paneDeps(meta)}
+  ${paneQA()}
+  ${paneTranslate()}
+  ${paneWatch(meta)}
+  `;
+  window.setTab=(t,el)=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));if(el)el.classList.add("active");else document.querySelectorAll(".tab").forEach(x=>{if(x.onclick.toString().includes("'"+t+"'"))x.classList.add("active")});document.querySelectorAll(".tabpane").forEach(p=>p.classList.remove("active"));document.getElementById("pane-"+t)?.classList.add("active")};
+}
+function paneOverview(m){return `<div class="tabpane active" id="pane-overview">
+  <div class="two">
+    <div class="card"><div class="section-title" style="margin-top:0">解决什么问题</div><p style="color:var(--muted);font-size:14px">LLM 推理的吞吐瓶颈在于 KV cache 显存碎片与批调度。vllm 用 PagedAttention（分页 KV cache）+ 连续批处理（continuous batching）把有效吞吐做到接近硬件上限，是当前事实上的自托管推理标准。</p></div>
+    <div class="card"><div class="section-title" style="margin-top:0">适用 / 不适用</div>
+      <p style="font-size:14px">✅ 自托管 OpenAI 兼容服务、高并发批处理、多卡 TP/PP</p>
+      <p style="font-size:14px;color:var(--muted)">⚠️ 单条低延迟流式、端侧/手机端 —— 选 llama.cpp / Ollama</p></div>
+  </div>
+  <div class="section-title">技术栈</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">${["Python 3.10+","PyTorch 2.7","CUDA 12.x","Ray（PP）","FastAPI/uvicorn","grpc","Docker"].map(t=>badge("info",t)).join("")}</div>
+  <div class="section-title">关键文件导读（按重要性）</div>
+  <table style="max-width:820px"><tbody>
+    <tr><td class="mono">vllm/v1/engine/core.py</td><td>EngineCore 消息循环 — 理解全库的起点</td></tr>
+    <tr><td class="mono">vllm/v1/core/sched/scheduler.py</td><td>连续批处理与抢占策略</td></tr>
+    <tr><td class="mono">vllm/v1/worker/gpu_model_runner.py</td><td>GPU 执行与 CUDA graph</td></tr>
+    <tr><td class="mono">vllm/attention/registry.py</td><td>AttentionBackend 注册表（扩展点）</td></tr>
+  </tbody></table>
+</div>`}
+function paneArch(){return `<div class="tabpane" id="pane-arch">
+  <div class="section-title" style="margin-top:0">模块划分（依赖方向自上而下）</div>
+  <svg class="archsvg" viewBox="0 0 1060 250">
+    <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8Z" fill="var(--muted)"/></marker></defs>
+    ${[[20,40,"entrypoints","用户 API / Server"],[230,40,"engine","消息循环"],[440,40,"core","Scheduler 队列"],[650,40,"worker","GPU 执行"],[860,40,"distributed","TP / PP"]]
+      .map((b,i)=>`<g><rect class="box" x="${b[0]}" y="${b[1]}" width="170" height="64" rx="8"/><text x="${b[0]+14}" y="${b[1]+27}" font-weight="700">${b[2]}</text><text class="lbl" x="${b[0]+14}" y="${b[1]+48}">${b[3]}</text></g>`).join("")}
+    ${[[190,72,230,72],[400,72,440,72],[610,72,650,72],[820,72,860,72]].map(l=>`<line class="arrow" x1="${l[0]}" y1="${l[1]}" x2="${l[2]}" y2="${l[3]}"/>`).join("")}
+    <rect class="box2" x="230" y="160" width="170" height="56" rx="8"/><text x="244" y="184" font-weight="700">block_manager</text><text class="lbl" x="244" y="203">KV cache 物理块</text>
+    <rect class="box2" x="440" y="160" width="170" height="56" rx="8"/><text x="454" y="184" font-weight="700">attention</text><text class="lbl" x="454" y="203">Backend 注册表</text>
+    <rect class="box3" x="650" y="160" width="170" height="56" rx="8"/><text x="664" y="184" font-weight="700">CUDA / NCCL</text><text class="lbl" x="664" y="203">外部运行时</text>
+    <line class="arrow" x1="315" y1="160" x2="315" y2="130"/><line class="arrow" x1="525" y1="160" x2="525" y2="130"/><line class="arrow" x1="735" y1="160" x2="735" y2="130"/>
+  </svg>
+  <p class="page-sub" style="margin-top:8px">模块间仅经 EngineCore 消息边界通信；新增 attention backend = 在注册表追加实现（改 2 个文件）。</p>
+  <div class="section-title">一次请求的数据流 / 调用链</div>
+  <svg class="archsvg" viewBox="0 0 1060 130">
+    ${[[20,30,"POST /v1/completions"],[300,30,"AsyncLLM.generate"],[560,30,"Scheduler.schedule"],[820,30,"Worker.execute_model"]]
+      .map((b,i)=>`<g><rect class="box2" x="${b[0]}" y="${b[1]}" width="220" height="52" rx="8"/><text x="${b[0]+12}" y="${b[1]+24}" font-weight="700">${i+1}. ${b[2].split(" ")[0]}</text><text class="lbl" x="${b[0]+12}" y="${b[1]+42}">${b[2].split(" ").slice(1).join(" ")}</text></g>`).join("")}
+    ${[[240,56],[520,56],[780,56]].map(l=>`<line class="arrow" x1="${l[0]}" y1="${l[1]}" x2="${l[0]+58}" y2="${l[1]}"/>`).join("")}
+    <text class="lbl" x="20" y="112">持续：输出 token 经 detokenizer 增量返回（SSE）；每步后 Scheduler 重新入队/抢占。</text>
+  </svg>
+  <div class="section-title">状态设计（核心：请求生命周期）</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    ${["WAITING","RUNNING（批次内）","PAUSED（抢占 swap）","FINISHED","FAILED"].map((s,i)=>`<span class="badge ${i===0?"info":i===1?"ok":i===2?"warn":i===4?"err":"tier"}" style="font-size:13px;padding:6px 14px">${s}</span>${i<4?'<span style="color:var(--muted)">→</span>':""}`).join("")}
+  </div>
+  <p class="page-sub" style="margin-top:8px">抢占 = 重组/换出 KV 块；状态迁移全部由 Scheduler 单点决策（可从代码直接定位），无隐藏迁移路径。</p>
+</div>`}
+function paneRun(m){return `<div class="tabpane" id="pane-run">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span class="badge ok">可运行度 A · 已验证</span><span style="color:var(--muted);font-size:12px">commit a1b2c3d · 2026-12-08 · GPU 必须（CUDA 12.x）</span></div>
+  <div class="card" style="padding:8px 20px">
+    ${RUNBOOK.map((s,i)=>`<div class="step"><div class="no">${i+1}</div><div style="flex:1"><b>${s.t}</b>${s.manual?' <span class="badge warn">需手动配置</span>':""}<div class="cmd"><code>${esc(s.c)}</code><button class="copy" onclick="copy(this.parentElement.firstElementChild.textContent)">复制</button></div></div></div>`).join("")}
+  </div>
+  <div class="two" style="margin-top:16px">
+    <div class="card"><div class="section-title" style="margin-top:0">依赖的中间件 / 外部项目</div>
+      <div class="kv"><span class="k">GPU + CUDA</span><span>必须（12.x）</span><span class="k">PyTorch ≥2.4</span><span>自动安装</span><span class="k">Ray</span><span>仅 PP&gt;1</span><span class="k">HF Hub</span><span>拉取权重（可镜像）</span></div></div>
+    <div class="card"><div class="section-title" style="margin-top:0">常见失败 & 处理</div>
+      <div class="kv"><span class="k">CUDA OOM</span><span>调小 --max-model-len 或 gpu-memory-utilization</span><span class="k">驱动不匹配</span><span>nvidia-smi 确认 CUDA 12.x</span><span class="k">权重下载慢</span><span>设置 HF_ENDPOINT 镜像</span></div></div>
+  </div>
+  <div class="callout warn" style="margin-top:16px"><b>DevContainer</b>：已生成（镜像 devcontainers/python:3.12 + CUDA feature），一键在 VSCode 中打开即得同款环境。</div>
+</div>`}
+function paneTimeline(){return `<div class="tabpane" id="pane-timeline">
+  <p class="page-sub">Release + 关键 commit 的时间轴；每版带「人话摘要」与 breaking 标注；订阅后新版本 15 分钟内推送。</p>
+  <div class="timeline">
+    ${RELEASES.map(r=>`<div class="tl-item ${r.breaking?"breaking":""}">
+      <div class="tl-date">${r.date} · <span class="mono">${r.tag}</span> ${r.breaking?badge("warn","BREAKING"):""}</div>
+      <div class="tl-title">${r.sum}</div>
+      <div class="tl-body">${r.detail}</div>
+    </div>`).join("")}
+  </div>
+  <div class="callout"><b>learning_impact</b>：v0.12.0 使本页「架构 · 数据流」中的 Scheduler 示意图需更新（V1 引擎默认化）—— 已自动标记为「内容可能过期」。</div>
+</div>`}
+function paneDeps(m){return `<div class="tabpane" id="pane-deps">
+  <div class="two">
+    <div class="card"><div class="section-title" style="margin-top:0">依赖（运行时）</div>
+      ${["PyTorch ≥2.4","Ray（PP）","xgrammar（约束解码）","flashinfer（可选 backend）"].map(d=>`<div style="padding:6px 0;border-bottom:1px solid var(--line);font-size:14px">${d}</div>`).join("")}</div>
+    <div class="card"><div class="section-title" style="margin-top:0">被依赖（生态中的位置）</div>
+      ${["Ollama（作为后端实验）","LLaMA-Factory（推理导出）","NVIDIA NIM（基于 vllm）","1,240 个 GitHub 仓库"].map(d=>`<div style="padding:6px 0;border-bottom:1px solid var(--line);font-size:14px">${d}</div>`).join("")}</div>
+  </div>
+  <div class="section-title">贡献者洞察（90 天）</div>
+  <div class="statgrid">
+    <div class="stat"><div class="label">活跃贡献者</div><div class="value teal">320</div></div>
+    <div class="stat"><div class="label">Bus Factor</div><div class="value">12</div></div>
+    <div class="stat"><div class="label">PR 合并中位</div><div class="value">18h</div></div>
+    <div class="stat"><div class="label">首次响应</div><div class="value amber">4h</div></div>
+  </div>
+</div>`}
+function paneQA(){return `<div class="tabpane" id="pane-qa">
+  <div class="qa-box"><input id="qin" placeholder="例如：PagedAttention 如何避免碎片？新增一个 backend 改哪里？" value="${QA.q}"><button class="btn primary" onclick="doQA()">提问</button></div>
+  <div id="qaout">
+    <div class="qa-ans"><div>${QA.a}</div>
+      <div class="qa-cite">📎 ${QA.cite.map(c=>`<span onclick="toast('原型演示：跳转 GitHub 对应行')" style="cursor:pointer;text-decoration:underline">${c}</span>`).join(" · ")}</div>
+      <div style="margin-top:8px">${badge("ok","confidence 0.92")}${badge("tier","引用已校验")}</div>
+    </div>
+  </div>
+  <p class="page-sub">所有回答必须带可点击的 file:line 引用；无法证实的部分会明确说明（并降低置信度）。</p>
+</div>`}
+function paneTranslate(){return `<div class="tabpane" id="pane-translate">
+  <div class="trans-toggle">
+    <button class="active" onclick="setTr(0,this)">原文</button>
+    <button onclick="setTr(1,this)">中文译文</button>
+    <button onclick="setTr(2,this)">双语对照</button>
+  </div>
+  <div class="pane active" id="tr0"><div class="card" style="font-size:14px;color:var(--muted)">${esc(TRANSLATE.en[0])}</div></div>
+  <div class="pane" id="tr1"><div class="card" style="font-size:14px">${TRANSLATE.zh[0]}</div>
+    <p class="page-sub" style="margin-top:8px">机器翻译 · deepseek-flash · 对应 commit a1b2c3d · <u style="cursor:pointer" onclick="toast('原型演示：查看原文')">查看原文</u></p></div>
+  <div class="pane" id="tr2">
+    <div class="tr-para"><div class="tr-en">${esc(TRANSLATE.en[0])}</div><div class="zh">${TRANSLATE.zh[0]}</div></div>
+    <p class="page-sub">术语库：PagedAttention → <mark>分页注意力</mark> · continuous batching → <mark>连续批处理</mark>（locked，全局一致）</p>
+  </div>
+</div>`}
+function paneWatch(m){return `<div class="tabpane" id="pane-watch">
+  <div class="two">
+    <div class="card"><div class="section-title" style="margin-top:0">持续关注清单</div>
+      ${["新 release（15 分钟内推送摘要）","breaking change / License 变更（P0 告警）","归档 / 转移 → 自动指向继任者","安全公告（GitHub Advisory）","性能 benchmark 表变化"].map(x=>`<div style="padding:7px 0;border-bottom:1px solid var(--line);font-size:14px">🔔 ${x}</div>`).join("")}</div>
+    <div class="card"><div class="section-title" style="margin-top:0">安全公告</div>
+      ${["CVE-2026-xxxxx（torch 加载权重）— 已修复于 v0.11.2","依赖 httpx <0.28 — 中风险，建议升级"].map(x=>`<div style="padding:7px 0;border-bottom:1px solid var(--line);font-size:14px">🛡️ ${x}</div>`).join("")}</div>
+  </div>
+  <div class="callout" style="margin-top:16px"><b>我的学习</b>：收藏 / 学习进度 / 笔记（支持 Markdown）与测验成绩都在「我的」空间，可导出。</div>
+</div>`}
+
+function viewCompare(){
+  app.innerHTML=`<h1 class="page-h1">项目对比</h1>
+  <p class="page-sub">选两个仓库并排看关键数字与定位差异；共同主题以青色高亮。选择写入 URL，可直接分享。</p>
+  <div class="toolbar">
+    <select><option>vllm-project/vllm</option><option>openai/codex</option><option>deepseek-ai/deepseek-harness</option></select>
+    <span style="color:var(--muted)">vs</span>
+    <select><option>sgl-project/sglang</option><option>ollama/ollama</option></select>
+    <button class="btn primary" onclick="toast('原型演示：切换对比')">交换</button>
+    <span class="demo-badge" style="margin-left:auto">演示数据</span>
+  </div>
+  <div class="two">
+    <div class="card"><h3 style="margin-bottom:8px">vllm-project/vllm</h3>${badge("info","Python")}${badge("tier","Tier A")}<div class="statgrid" style="margin-top:12px;grid-template-columns:1fr 1fr">
+      <div class="stat"><div class="label">★</div><div class="value teal">98.7k</div></div><div class="stat"><div class="label">7d</div><div class="value">+6.9k</div></div>
+      <div class="stat"><div class="label">吞吐定位</div><div class="value" style="font-size:16px">高并发批处理</div></div><div class="stat"><div class="label">上手成本</div><div class="value" style="font-size:16px">中（需 GPU）</div></div></div></div>
+    <div class="card"><h3 style="margin-bottom:8px">sgl-project/sglang</h3>${badge("info","Python")}${badge("tier","Tier A")}<div class="statgrid" style="margin-top:12px;grid-template-columns:1fr 1fr">
+      <div class="stat"><div class="label">★</div><div class="value teal">39.7k</div></div><div class="stat"><div class="label">7d</div><div class="value">+3.1k</div></div>
+      <div class="stat"><div class="label">吞吐定位</div><div class="value" style="font-size:16px">RadixAttention 复用</div></div><div class="stat"><div class="label">上手成本</div><div class="value" style="font-size:16px">中（kernel 分离）</div></div></div></div>
+  </div>
+  <div class="callout"><b>选型建议</b>：两者都是高吞吐引擎。vllm 生态与模型覆盖更广；sglang 的前缀复用在多轮对话场景可能更优。差异集中在 Scheduler 设计——深读两仓的「架构 · 数据流」并排看（开发排期 M2）。</div>`;
+}
+function viewSkills(){
+  const card=s=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:17px">${s.n}</h3>${s.r==="high"?badge("ok","评级 高"):s.r==="medium"?badge("info","评级 中"):badge("warn","评级 谨慎")}</div>
+    <div style="color:var(--muted);font-size:12px;margin:4px 0 10px">${s.repo} · ★ ${fmt(s.stars)}</div>
+    <div class="cmd" style="background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px"><code style="font-size:12px">${esc(s.cmd)}</code><button class="copy" onclick="copy(this.parentElement.firstElementChild.textContent)">复制</button></div></div>`;
+  app.innerHTML=`<h1 class="page-h1">Skill · MCP 目录</h1>
+  <p class="page-sub">可直接安装到本地 Agent 的技能与服务；每条标安全评级（安装前请先看评级口径）。<span class="demo-badge" style="margin-left:8px">演示数据</span></p>
+  <div class="toolbar"><button class="chip active">Skill</button><button class="chip" onclick="toast('原型演示：切换 MCP')">MCP</button><span style="margin-left:auto;color:var(--muted);font-size:12px">评级口径：高=静态审计无风险 · 中=人工复核 · 谨慎=含下载/脚本执行</span></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">${SKILLS.map(card).join("")}</div>
+  <div class="section-title">MCP 服务</div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">${MCPS.map(card).join("")}</div>`;
+}
+function viewOps(){
+  app.innerHTML=`<h1 class="page-h1">采集看板</h1>
+  <p class="page-sub">数据可靠性的公开账本：每个采集任务的频率、成功率、积压与下次刷新 —— 闭环可观测。</p>
+  <div class="statgrid" style="margin-bottom:16px">
+    <div class="stat"><div class="label">今日 API 调用</div><div class="value teal">18,204 / 12,500×2</div><div class="progress" style="margin-top:8px"><i style="width:73%"></i></div></div>
+    <div class="stat"><div class="label">ETag 命中率</div><div class="value teal">74%</div></div>
+    <div class="stat"><div class="label">任务成功率(24h)</div><div class="value amber">98.9%</div></div>
+    <div class="stat"><div class="label">死信队列</div><div class="value">6</div></div>
+  </div>
+  <div class="card" style="padding:6px 8px"><table><thead><tr><th>任务</th><th>频率</th><th>上次</th><th>下次</th><th class="num">成功率 24h</th><th class="num">积压</th></tr></thead><tbody>
+  ${OPS_TASKS.map(t=>`<tr style="cursor:default"><td class="mono">${t.name}</td><td>${t.freq}</td><td>${t.last}</td><td>${t.next}</td><td class="num">${t.ok}%</td><td class="num">${t.backlog||"—"}</td></tr>`).join("")}
+  </tbody></table></div>
+  <div class="callout" style="margin-top:16px"><b>可靠性机制</b>：GitHub App（12,500 req/h ×2 App 池）+ ETag 条件请求（304 不计费）+ 指数退避重试 + 死信队列人工复核 + off-peak 批处理省 50% AI 成本。<b>定时更新</b>由 BullMQ repeatable jobs 驱动，A 档仓库元数据 30 分钟一刷，release 15 分钟。</div>`;
+}
+
+/* ================= 路由 ================= */
+function doQA(){
+  const out=document.getElementById("qaout");
+  if(out&&out.firstElementChild)out.firstElementChild.style.opacity=.4;
+  setTimeout(()=>toast("原型演示：真实环境调用 DeepSeek + 混合检索"),600);
+}
+function setTr(i,el){
+  document.querySelectorAll(".trans-toggle button").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+  document.querySelectorAll("#pane-translate .pane").forEach((p,j)=>p.classList.toggle("active",j===i));
+}
+function route(){
+  const h=location.hash||"#/trending";
+  document.querySelectorAll(".navlinks a").forEach(a=>a.classList.toggle("active",a.dataset.nav===h.split("/")[1]));
+  if(h.startsWith("#/repo/"))return viewRepo(h.slice(7));
+  if(h==="#/compare")return viewCompare();
+  if(h==="#/skills")return viewSkills();
+  if(h==="#/ops")return viewOps();
+  viewTrending();
+}
+window.addEventListener("hashchange",route);
+route();
+</script>
+</body>
+</html>
