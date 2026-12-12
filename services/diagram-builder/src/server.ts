@@ -1,13 +1,15 @@
 import { pathToFileURL } from "node:url";
 import Fastify from "fastify";
+import cors from "@fastify/cors";
 import type { FastifyInstance } from "fastify";
 import { DiagramIrSchema } from "@gitatlas/shared";
 import { layoutDiagram, type DiagramLayout } from "./layout.js";
 import { toMermaid, type MermaidExport } from "./mermaid.js";
 
 /** Fastify 服务：POST /v1/layout、POST /v1/export/mermaid、GET /health。 */
-export function buildServer(): FastifyInstance {
+export async function buildServer(): Promise<FastifyInstance> {
   const app = Fastify();
+  await app.register(cors, { origin: true });
 
   app.get("/health", async () => ({ ok: true, service: "@gitatlas/diagram-builder" }));
 

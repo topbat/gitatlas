@@ -5,14 +5,14 @@ import { GOOD_PAIRS, INC_PAIRS, README_SAMPLE, lockedTerms, makeMapFn } from "./
 
 describe("translator server", () => {
   it("GET /health", async () => {
-    const app = buildTranslatorServer({ translateFn: makeMapFn([]) });
+    const app = await buildTranslatorServer({ translateFn: makeMapFn([]) });
     const res = await app.inject({ method: "GET", url: "/health" });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ ok: true });
   });
 
   it("POST /v1/translate/doc：全量管线 + locked 术语注入", async () => {
-    const app = buildTranslatorServer({ translateFn: makeMapFn(GOOD_PAIRS) });
+    const app = await buildTranslatorServer({ translateFn: makeMapFn(GOOD_PAIRS) });
     const res = await app.inject({
       method: "POST",
       url: "/v1/translate/doc",
@@ -32,7 +32,7 @@ describe("translator server", () => {
   it("POST /v1/translate/doc：增量请求只重译变更块", async () => {
     const v1 = ["# Inc Doc", "", "## Alpha", "", "Alpha content one.", "", "## Beta", "", "Beta content two.", ""].join("\n");
     const v2 = v1.replace("Alpha content one.", "Alpha content edited.");
-    const app = buildTranslatorServer({ translateFn: makeMapFn(INC_PAIRS) });
+    const app = await buildTranslatorServer({ translateFn: makeMapFn(INC_PAIRS) });
     const first = await app.inject({ method: "POST", url: "/v1/translate/doc", payload: { markdown: v1 } });
     expect(first.statusCode).toBe(200);
     const firstBody = first.json();
@@ -52,7 +52,7 @@ describe("translator server", () => {
   });
 
   it("非法请求 → 400", async () => {
-    const app = buildTranslatorServer({ translateFn: makeMapFn([]) });
+    const app = await buildTranslatorServer({ translateFn: makeMapFn([]) });
     const res = await app.inject({ method: "POST", url: "/v1/translate/doc", payload: { markdown: "" } });
     expect(res.statusCode).toBe(400);
   });

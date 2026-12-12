@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { buildServer } from "./server.js";
 import { makeChainIr, makeSampleIr } from "./testing.js";
 
-const app = buildServer();
+const app = await buildServer();
 afterAll(async () => {
   await app.close();
 });

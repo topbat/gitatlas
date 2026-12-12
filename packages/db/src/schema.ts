@@ -183,3 +183,48 @@ export const terms = pgTable(
   },
   (t) => [uniqueIndex("terms_uq").on(t.termEn, t.domain)],
 );
+
+/** 学习笔记（MVP C2） */
+export const notes = pgTable(
+  "notes",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    path: text("path"),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("notes_user_repo_idx").on(t.userId, t.repoId)],
+);
+
+/** 收藏 / 学习状态（MVP C1/C4） */
+export const collections = pgTable(
+  "collections",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    status: text("status").$type<"wish" | "learning" | "done">().notNull().default("wish"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("collections_user_repo_uq").on(t.userId, t.repoId)],
+);
+
+/** Skill / MCP 目录（PRD D8，安全评级强制） */
+export const skills = pgTable(
+  "skills",
+  {
+    id: serial("id").primaryKey(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    kind: text("kind").$type<"skill" | "mcp">().notNull(),
+    sourceRepo: text("source_repo").notNull(),
+    installCmd: text("install_cmd"),
+    summary: text("summary"),
+    securityRating: text("security_rating").$type<"verified" | "reviewed" | "unrated" | "flagged">().notNull().default("unrated"),
+    stars: integer("stars").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("skills_slug_uq").on(t.slug), index("skills_kind_idx").on(t.kind)],
+);

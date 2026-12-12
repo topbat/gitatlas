@@ -15,6 +15,13 @@
       "when": 1797093244034,
       "tag": "0001_jittery_bloodstorm",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797093688911,
+      "tag": "0002_volatile_tag",
+      "breakpoints": true
     }
   ]
 }

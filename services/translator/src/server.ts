@@ -1,5 +1,6 @@
 /** Fastify 服务（docs/I18N.md 一键翻译入口）：POST /v1/translate/doc、GET /health。 */
 import fastify, { type FastifyInstance } from "fastify";
+import cors from "@fastify/cors";
 import { z } from "zod";
 import { TermSchema, TranslationSchema } from "@gitatlas/shared";
 import { splitBlocks } from "./parse.js";
@@ -23,8 +24,9 @@ const BodySchema = z.object({
   previousTranslations: z.array(TranslationSchema).default([]),
 });
 
-export function buildTranslatorServer(options: TranslatorServerOptions = {}): FastifyInstance {
+export async function buildTranslatorServer(options: TranslatorServerOptions = {}): Promise<FastifyInstance> {
   const app = fastify({ logger: false });
+  await app.register(cors, { origin: true });
 
   app.post("/v1/translate/doc", async (req, reply) => {
     const parsed = BodySchema.safeParse(req.body);
