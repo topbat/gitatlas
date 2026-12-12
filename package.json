@@ -12,7 +12,8 @@
     "dev:web": "pnpm --filter @gitatlas/web dev",
     "seed": "pnpm --filter @gitatlas/api seed",
     "e2e": "tsx scripts/e2e-demo.mts",
-    "analyze": "tsx scripts/analyze-repo.mts"
+    "analyze": "tsx scripts/analyze-repo.mts",
+    "dev:all": "tsx scripts/dev-all.mts"
   },
   "devDependencies": {
     "@gitatlas/db": "workspace:^",
