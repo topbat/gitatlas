@@ -107,7 +107,23 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      '@gitatlas/db':
+        specifier: workspace:^
+        version: link:packages/db
+      '@gitatlas/deepdive-worker':
+        specifier: workspace:^
+        version: link:services/deepdive-worker
+      '@gitatlas/diagram-builder':
+        specifier: workspace:^
+        version: link:services/diagram-builder
+      '@gitatlas/shared':
+        specifier: workspace:^
+        version: link:packages/shared
+      tsx:
+        specifier: ^4.19.0
+        version: 4.23.15
 
   apps/api:
     dependencies:
@@ -309,6 +325,28 @@ importers:
         specifier: ^3.24.0
         version: 3.25.76
     devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.8
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.8)(tsx@4.23.15)
+
+  services/runbook-worker:
+    dependencies:
+      '@gitatlas/shared':
+        specifier: workspace:^
+        version: link:../../packages/shared
+      zod:
+        specifier: ^3.24.0
+        version: 3.25.76
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.8
       typescript:
         specifier: ^5.7.0
         version: 5.9.3

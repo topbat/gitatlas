@@ -10,6 +10,14 @@
     "test": "pnpm -r --if-present test",
     "dev:api": "pnpm --filter @gitatlas/api dev",
     "dev:web": "pnpm --filter @gitatlas/web dev",
-    "seed": "pnpm --filter @gitatlas/api seed"
+    "seed": "pnpm --filter @gitatlas/api seed",
+    "e2e": "tsx scripts/e2e-demo.mts"
+  },
+  "devDependencies": {
+    "@gitatlas/db": "workspace:^",
+    "@gitatlas/deepdive-worker": "workspace:^",
+    "@gitatlas/diagram-builder": "workspace:^",
+    "@gitatlas/shared": "workspace:^",
+    "tsx": "^4.19.0"
   }
 }

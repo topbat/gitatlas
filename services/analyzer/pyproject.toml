@@ -13,6 +13,9 @@ dependencies = [
     "tree-sitter-ruby>=0.23",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
 [project.scripts]
 gitatlas-analyze = "gitatlas_analyzer.cli:main"
 

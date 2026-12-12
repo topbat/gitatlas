@@ -1,0 +1,10 @@
+pyproject.toml
+src/gitatlas_analyzer/__init__.py
+src/gitatlas_analyzer/ir.py
+src/gitatlas_analyzer/layers.py
+src/gitatlas_analyzer.egg-info/PKG-INFO
+src/gitatlas_analyzer.egg-info/SOURCES.txt
+src/gitatlas_analyzer.egg-info/dependency_links.txt
+src/gitatlas_analyzer.egg-info/entry_points.txt
+src/gitatlas_analyzer.egg-info/requires.txt
+src/gitatlas_analyzer.egg-info/top_level.txt

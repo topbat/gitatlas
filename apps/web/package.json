@@ -10,6 +10,7 @@
     "test": "echo no tests yet"
   },
   "dependencies": {
+    "@xyflow/react": "^13.1.0",
     "next": "^16.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

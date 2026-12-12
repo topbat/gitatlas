@@ -1,4 +1,4 @@
-import type { CompletionResult, CompleteRequest, Provider } from "../index.js";
+import type { CompletionResult, CompleteRequest, Provider } from "../types.js";
 
 /** 确定性 Mock：测试与离线开发用。只在 provider=mock 时接受 mockResponse。 */
 export class MockProvider implements Provider {

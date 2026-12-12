@@ -3,14 +3,17 @@
   "version": "0.2.0",
   "type": "module",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "cli": "tsx src/cli.ts"
   },
   "dependencies": {
     "@gitatlas/db": "workspace:^",
-    "@gitatlas/shared": "workspace:^"
+    "@gitatlas/shared": "workspace:^",
+    "drizzle-orm": "^0.44.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

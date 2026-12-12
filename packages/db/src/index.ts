@@ -1,11 +1,14 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { PgDatabase } from "drizzle-orm/pg-core";
+import type { ExtractTablesWithRelations } from "drizzle-orm";
 import * as schema from "./schema.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export type Db = ReturnType<typeof createDb>;
+/** 驱动无关：postgres-js（生产）与 PGlite（测试）实例都可赋值 */
+export type Db = PgDatabase<any, typeof schema, ExtractTablesWithRelations<typeof schema>>;
 
 export function createDb(url: string) {
   const client = postgres(url, { max: 10 });

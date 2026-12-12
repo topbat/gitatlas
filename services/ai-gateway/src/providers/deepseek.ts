@@ -1,4 +1,4 @@
-import type { CompletionResult, CompleteRequest, Provider } from "../index.js";
+import type { CompletionResult, CompleteRequest, Provider } from "../types.js";
 import { estimateCost, type ModelName } from "../pricing.js";
 
 const API_BASE = "https://api.deepseek.com";

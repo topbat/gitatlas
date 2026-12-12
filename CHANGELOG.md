@@ -14,6 +14,17 @@
   - `packages/db`：Drizzle schema 10 张表 + 迁移 SQL；PGlite 进程内测试库（自动执行迁移，无需 Docker）。
   - `apps/api`：Fastify REST `/v1/rankings|repos|deepdive|diagrams|terms` + 演示种子数据；4/4 测试。
   - `services/ai-gateway`：任务路由（flash 默认 / requirePro→v4-pro）、Mock 与 DeepSeek Provider（off-peak 计价、前缀缓存命中）、按任务计量；3/3 测试。
+- **Phase 2/3 实现（V1 代码完成主体）**：
+  - `services/analyzer`（Python）：tree-sitter 6 语言 wheel 全装（无降级）+ Python ast；模块依赖 IR、PageRank、Tarjan SCC 循环检测；29 pytest 全绿；在本仓压测发现并修复 `ai-gateway` 真实循环引用。
+  - `services/collector`：GitHub 客户端（ETag 304 缓存含 Link 翻页、QuotaPool、429/5xx 退避）、`stargazers/history` 日粒度回填累减聚合；MockTransport + PGlite 零网络测试 7/7。
+  - `services/diagram-builder`：ELK 确定性布局、top-K 降维（PageRank→度数兜底）、Mermaid 导出（id 白名单清洗、≤60 自动降维）；红线测试证明 LLM 假连线被拒；20/20。
+  - `services/translator`：remark mdast 分块 + `«Tn»` 占位回填（行内 code 逐字节不变）+ 锚点/术语 lint + 块级 hash 增量（改 1/3 段仅调模型 1 次）；18/18。
+  - `services/deepdive-worker`：七章生成流水线（flash/pro 路由、引用校验失败重试 ≤3、A5 违背点红线重试后 partial 降级）、PGlite 幂等落库；5/5。
+  - `services/diff-worker`：结构化变更集 → DiffSummary（breaking/major 检测路由 pro，learning_impact 贯通）；4/4。
+  - `services/runbook-worker`：确定性运行方案生成（compose/docker/node/python/rust/go 栈识别）+ SandboxProvider 接口（Mock）+ A/B/C/D 评级（`.env`→B、步骤失败→C、unknown→D）；7/7。
+  - `apps/web`：榜单 / 详情四 Tab（深读 claims 渲染、证据直达 GitHub blob#L）/ React Flow 图视图 / 文档三态占位；API 宕机演示兜底；build 绿 + 路由 200 实测。
+  - **E2E**：`pnpm e2e` — Python analyzer(6 nodes/6 edges/1 cycle) → zod 校验 → ELK 6/6 → Mermaid → 深读 7/7 落库，全链路 PASS。
+  - 全仓 `pnpm build` exit 0；9 包测试 **69/69 全绿**。
 - **CI**：`.github/workflows/ci.yml` — push/PR 时以 mkdocs strict 模式校验文档（导航、内链、语法）。
 - **CD**：`.github/workflows/deploy-pages.yml` — master 推送自动构建并部署 GitHub Pages 文档站点。
 - **Release**：`.github/workflows/release.yml` — 推送 `v*.*.*` tag 自动创建 GitHub Release。

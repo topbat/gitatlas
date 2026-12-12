@@ -1,0 +1,80 @@
+{
+  "ir": {
+    "version": "ir/v1",
+    "repoId": 0,
+    "commitSha": "988fa0293f0397ce27890f2ec221757afd9b0fe1",
+    "diagramType": "tree",
+    "nodes": [
+      {
+        "id": "dir:(root)",
+        "kind": "module",
+        "layer": "svc",
+        "label": "demo-repo",
+        "confidence": 0.9
+      },
+      {
+        "id": "dir:app",
+        "kind": "module",
+        "layer": "svc",
+        "label": "app",
+        "confidence": 0.9,
+        "path": "app",
+        "group": "dir:(root)"
+      },
+      {
+        "id": "dir:app/domain",
+        "kind": "module",
+        "layer": "domain",
+        "label": "domain",
+        "confidence": 0.9,
+        "path": "app/domain",
+        "group": "dir:app"
+      },
+      {
+        "id": "dir:app/infra",
+        "kind": "module",
+        "layer": "infra",
+        "label": "infra",
+        "confidence": 0.9,
+        "path": "app/infra",
+        "group": "dir:app"
+      },
+      {
+        "id": "dir:app/svc",
+        "kind": "module",
+        "layer": "svc",
+        "label": "svc",
+        "confidence": 0.9,
+        "path": "app/svc",
+        "group": "dir:app"
+      },
+      {
+        "id": "dir:web",
+        "kind": "module",
+        "layer": "svc",
+        "label": "web",
+        "confidence": 0.9,
+        "path": "web",
+        "group": "dir:(root)"
+      },
+      {
+        "id": "dir:web/helpers",
+        "kind": "module",
+        "layer": "svc",
+        "label": "helpers",
+        "confidence": 0.9,
+        "path": "web/helpers",
+        "group": "dir:web"
+      }
+    ],
+    "edges": [],
+    "groups": []
+  },
+  "metrics": {
+    "circles": [],
+    "pagerank": {},
+    "fan_in": {},
+    "fan_out": {},
+    "note": "tree diagram: containment encoded via node.group=parent id; no dependency edges"
+  }
+}

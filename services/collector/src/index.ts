@@ -1,2 +1,4 @@
-/** Phase 2 由 collector 智能体实现：GitHub App 客户端、ETag 条件请求、配额池、stargazers/history 回填。 */
-export const COLLECTOR_READY = false;
+/** @gitatlas/collector：GitHub 采集客户端（Phase 2，docs/ARCHITECTURE.md §4）。 */
+export * from "./transport.js";
+export * from "./quota.js";
+export * from "./client.js";

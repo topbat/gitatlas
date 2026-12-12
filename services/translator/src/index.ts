@@ -1,2 +1,5 @@
-/** Phase 2 由 translator 智能体实现：mdast 解析、块切分、术语注入、校验、增量重译。 */
-export const TRANSLATOR_READY = false;
+/** translator：一键翻译管线（docs/I18N.md）。解析分块 → 占位保护 → 网关翻译 → 红线校验 → 合并。 */
+export * from "./parse.js";
+export * from "./pipeline.js";
+export * from "./server.js";
+export const TRANSLATOR_READY = true;

@@ -1,0 +1,474 @@
+/* GitAtlas · 码图志 —— 全局深色主题（纯 CSS，不引样式框架） */
+
+:root {
+  --bg: #0b1220;
+  --bg-soft: #0f1a30;
+  --panel: #111a2e;
+  --border: #22304a;
+  --text: #e6edf7;
+  --muted: #94a3b8;
+  --accent: #22d3ee;
+  --accent-soft: rgba(34, 211, 238, 0.12);
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --infer: #c084fc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+h3 {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 600;
+  margin: 18px 0 6px;
+}
+
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 24px 64px;
+}
+.container-wide {
+  max-width: 1440px;
+}
+
+.mono {
+  font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
+  font-size: 0.92em;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+.crumbs {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+/* 品牌头 */
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 28px 0 8px;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: -0.5px;
+}
+.brand h1 a {
+  color: inherit;
+}
+.brand h1 .zh {
+  color: var(--accent);
+  margin-left: 10px;
+  font-weight: 600;
+}
+.brand .tagline {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* 徽章 */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.badge-demo {
+  color: var(--warn);
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.08);
+}
+.badge-fact {
+  color: var(--ok);
+  border-color: rgba(52, 211, 153, 0.45);
+  background: rgba(52, 211, 153, 0.08);
+}
+.badge-infer {
+  color: var(--infer);
+  border-color: rgba(192, 132, 252, 0.45);
+  background: rgba(192, 132, 252, 0.08);
+}
+.badge-kind {
+  color: var(--accent);
+  border-color: rgba(34, 211, 238, 0.4);
+  background: var(--accent-soft);
+}
+.badge-status {
+  color: var(--muted);
+}
+
+.tier {
+  font-weight: 700;
+}
+.tier-A {
+  color: var(--ok);
+}
+.tier-B {
+  color: var(--warn);
+}
+.tier-C {
+  color: var(--muted);
+}
+
+/* 卡片 */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 22px;
+  margin-top: 16px;
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.card-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.repo-title {
+  font-size: 22px;
+  margin: 14px 0 0;
+}
+.repo-title .tier {
+  font-size: 14px;
+  margin-left: 8px;
+}
+
+/* 指标卡 */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.metric {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+.metric .k {
+  color: var(--muted);
+  font-size: 12px;
+}
+.metric .v {
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 表格 */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table th {
+  color: var(--muted);
+  font-weight: 500;
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(34, 48, 74, 0.6);
+}
+.table tbody tr:hover td {
+  background: rgba(34, 211, 238, 0.04);
+}
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 22px;
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  background: none;
+  border: none;
+  color: var(--muted);
+  padding: 8px 18px;
+  font-size: 14px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  font-family: inherit;
+}
+.tab:hover {
+  color: var(--text);
+}
+.tab-active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* topics */
+.topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.topic {
+  font-size: 12px;
+  color: #7dd3fc;
+  background: rgba(14, 116, 144, 0.15);
+  border: 1px solid rgba(14, 116, 144, 0.7);
+  border-radius: 999px;
+  padding: 2px 12px;
+}
+
+/* 键值对 */
+.kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.kv dt {
+  color: var(--muted);
+}
+.kv dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+/* 深读章节 */
+.chapter {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  background: var(--bg-soft);
+}
+.chapter summary {
+  cursor: pointer;
+  padding: 12px 16px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  list-style-position: inside;
+}
+.chapter-body {
+  padding: 4px 16px 14px;
+}
+
+/* claim 卡片 */
+.claim {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 10px 0;
+  background: var(--panel);
+}
+.claim-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.claim p {
+  margin: 8px 0;
+}
+.claim .confidence,
+.chapter .confidence {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+/* 图表列表 */
+.diagram-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.diagram-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(34, 48, 74, 0.6);
+}
+
+/* 按钮 */
+.btn {
+  display: inline-block;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--bg-soft);
+  border-radius: 8px;
+  padding: 5px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+}
+.btn-active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* 文档翻译视图 */
+.doc-note {
+  border: 1px dashed rgba(251, 191, 36, 0.5);
+  background: rgba(251, 191, 36, 0.06);
+  color: var(--warn);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+.doc-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.doc-block {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  background: var(--bg-soft);
+}
+.doc-block h3 {
+  margin-top: 0;
+}
+.doc-src {
+  color: var(--muted);
+  margin: 4px 0;
+}
+.doc-zh {
+  margin: 4px 0;
+}
+
+/* ---------- 图视图（React Flow） ---------- */
+.diagram-wrap {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+  align-items: stretch;
+}
+.diagram-canvas {
+  flex: 1;
+  min-width: 0;
+  height: 620px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0b1220;
+}
+.diagram-canvas .react-flow {
+  background: #0b1220;
+}
+.diagram-side {
+  width: 300px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+.diagram-side h3 {
+  margin-top: 0;
+}
+.diagram-side .kv {
+  margin: 12px 0;
+}
+.gh-btn {
+  margin-top: 6px;
+}
+
+.atlas-node {
+  border: 1.5px solid var(--accent);
+  border-radius: 10px;
+  background: #0f1a30;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text);
+  min-width: 160px;
+  font-family: inherit;
+}
+.atlas-node-selected {
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.55);
+}
+.atlas-node-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.atlas-node-sub {
+  color: var(--accent);
+  font-size: 11px;
+  margin-top: 2px;
+}
+.atlas-node-path {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 4px;
+  font-family: ui-monospace, Consolas, monospace;
+  word-break: break-all;
+}
+
+@media (max-width: 860px) {
+  .diagram-wrap {
+    flex-direction: column;
+  }
+  .diagram-side {
+    width: auto;
+  }
+}
