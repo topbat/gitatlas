@@ -127,6 +127,29 @@ export const docBlocks = pgTable(
   (t) => [uniqueIndex("doc_blocks_uq").on(t.repoId, t.path, t.commitSha, t.blockIndex)],
 );
 
+/** 代码 chunk（RAG 索引，docs/AI.md §5） */
+export const chunks = pgTable(
+  "chunks",
+  {
+    id: serial("id").primaryKey(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    commitSha: text("commit_sha").notNull(),
+    path: text("path").notNull(),
+    lang: text("lang"),
+    symbolPath: text("symbol_path"),
+    startLine: integer("start_line").notNull(),
+    endLine: integer("end_line").notNull(),
+    content: text("content").notNull(),
+    /** 确定性哈希嵌入（mock）或真实 embedding，维度 256 */
+    vec: jsonb("vec").$type<number[]>().notNull().default([]),
+    contentHash: text("content_hash").notNull(),
+  },
+  (t) => [
+    index("chunks_repo_commit_idx").on(t.repoId, t.commitSha),
+    uniqueIndex("chunks_uq").on(t.repoId, t.commitSha, t.path, t.startLine),
+  ],
+);
+
 /** 译文按块全局共享 */
 export const translations = pgTable(
   "translations",
