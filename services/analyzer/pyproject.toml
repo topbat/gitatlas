@@ -1,0 +1,27 @@
+[project]
+name = "gitatlas-analyzer"
+version = "0.2.0"
+description = "GitAtlas static analyzer: tree-sitter/AST -> diagram IR, module metrics"
+requires-python = ">=3.12"
+dependencies = [
+    "tree-sitter>=0.24",
+    "tree-sitter-python>=0.23",
+    "tree-sitter-typescript>=0.23",
+    "tree-sitter-javascript>=0.23",
+    "tree-sitter-go>=0.23",
+    "tree-sitter-rust>=0.23",
+    "tree-sitter-ruby>=0.23",
+]
+
+[project.scripts]
+gitatlas-analyze = "gitatlas_analyzer.cli:main"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

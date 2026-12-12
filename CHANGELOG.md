@@ -9,6 +9,11 @@
 
 ### Added
 
+- **工程底座（Phase 1）**：pnpm monorepo（apps/api、apps/web、services/collector|analyzer|ai-gateway|diagram-builder|translator、packages/shared|db）。
+  - `packages/shared`：图 IR zod schema（LLM 禁止连线的 `validateDiagramContribution`）、深读 claim/chapter schema（含 A5 违背点红线校验）、翻译块/术语 schema 与 lint。
+  - `packages/db`：Drizzle schema 10 张表 + 迁移 SQL；PGlite 进程内测试库（自动执行迁移，无需 Docker）。
+  - `apps/api`：Fastify REST `/v1/rankings|repos|deepdive|diagrams|terms` + 演示种子数据；4/4 测试。
+  - `services/ai-gateway`：任务路由（flash 默认 / requirePro→v4-pro）、Mock 与 DeepSeek Provider（off-peak 计价、前缀缓存命中）、按任务计量；3/3 测试。
 - **CI**：`.github/workflows/ci.yml` — push/PR 时以 mkdocs strict 模式校验文档（导航、内链、语法）。
 - **CD**：`.github/workflows/deploy-pages.yml` — master 推送自动构建并部署 GitHub Pages 文档站点。
 - **Release**：`.github/workflows/release.yml` — 推送 `v*.*.*` tag 自动创建 GitHub Release。
