@@ -38,6 +38,9 @@
 | D12 | 切分 | **cAST（AST 感知）为主 + 文件摘要层 + 目录层** | cAST 论文报告 Recall@5 +4.3 / Pass@1 +2.67；但需保留滑动窗口作为对照实验 |
 | D13 | 长上下文策略 | **repo 总 token < 150k 走"整仓直塞 + 前缀缓存"，否则走 RAG** | 1M context 让"不检索"成为可行选项，且前缀缓存把输入成本压到 1/50 |
 | D14 | 沙箱 | **E2B（Firecracker microVM）**，自建 gVisor 为 V2 备选 | 按秒计费、SDK 成熟、默认无网；自建在 V2 用户量起来后再算账 |
+| D15 | 图表体系 | **统一图 IR → 确定性 ELK 布局 → 多档渲染器**（Mermaid 预渲染 / React Flow 13 / Cytoscape / cosmos.gl）；LLM 只产标签与分组，**禁止连线** | 连线必须可追溯到静态分析（file:line），否则图会撒谎；分层后交互画布不再受「Mermaid ≤60」限制（`docs/DIAGRAMS.md`） |
+| D16 | 深读分级 | **L1 快读 / L2 七章深读 / L3 专家级**，按 Tier A/B/C 分预算；失效判定看证据 chunk 的 `content_hash` | 深度内容贵（$0.15–0.8/仓），必须分级；`symbol_path` 重锚定让普通 commit 不触发 LLM（`docs/DEEP-DIVE.md`） |
+| D17 | 翻译体系 | **mdast 结构保护 + 三级术语库（machine/reviewed/locked）+ 块级 blake3 增量**；代码块零改动是 100% 红线 | 结构与代码用确定性代码保证，LLM 只译该译的部分；术语全局一致才能建立中文品牌信任（`docs/I18N.md`） |
 
 ---
 

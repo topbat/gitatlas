@@ -14,10 +14,17 @@
 - **Release**：`.github/workflows/release.yml` — 推送 `v*.*.*` tag 自动创建 GitHub Release。
 - **文档站点**：MkDocs Material 配置（`mkdocs.yml`、`requirements.txt`）、站点首页 `docs/index.md`、深浅色自适应 logo。
 - **品牌资产站点副本**：`docs/assets/logo/`（站点内引用，避免外链）。
+- **深读体系设计**（`docs/DEEP-DIVE.md`）：七章深读（架构 C4 / 方案权衡 / 模块边界 / 核心抽象 / 原则与违背点 / 适用场景 / 横向对比）、L1/L2/L3 分级与 Tier 预算（~$0.2/仓）、证据 content_hash 失效判定、盲测验收。
+- **图表中心设计**（`docs/DIAGRAMS.md`）：12 类学习图矩阵、统一图 IR（LLM 禁止连线）、ELK 确定性布局 + Mermaid / React Flow 13 / Cytoscape / cosmos.gl 三档渲染、图 diff 与导出回贴 GitHub。
+- **一键翻译设计**（`docs/I18N.md`）：mdast 结构保护管线、三级术语库（machine/reviewed/locked）、块级 blake3 增量、代码块零改动 100% 红线、1 万仓冷启动 ≈$185。
+- **开发方案**（`docs/DEV-PLAN.md`）：三大能力集成排期（V1 W12–W17）、模块/队列/数据模型/API 增量、预算增量（≈$8k/季）、新风险 R11–R15。
 
 ### Changed
 
 - LICENSE 由专有占位协议改为 **Apache License 2.0**；README 徽章、许可章节与 CONTRIBUTING 贡献条款同步更新。
+- PRD 功能地图新增 L10 深读 / L11 图表中心 / L12 一键翻译，V1 范围相应扩充。
+- ARCHITECTURE 关键决策新增 D15 图表体系 / D16 深读分级 / D17 翻译体系。
+- ROADMAP V1 周计划与验收清单扩充；README 与 mkdocs 导航更新（11 份文档）。
 
 ### 计划中
 

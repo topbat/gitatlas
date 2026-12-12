@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="status" src="https://img.shields.io/badge/status-%E6%96%B9%E6%A1%88%E8%AE%BE%E8%AE%A1%E9%98%B6%E6%AE%B5-0B1220?style=flat-square">
   <img alt="version" src="https://img.shields.io/badge/version-0.1.0-2DD4BF?style=flat-square">
-  <img alt="docs" src="https://img.shields.io/badge/docs-7%20documents-38BDF8?style=flat-square">
+  <img alt="docs" src="https://img.shields.io/badge/docs-11%20documents-38BDF8?style=flat-square">
   <img alt="ai" src="https://img.shields.io/badge/AI-DeepSeek--flash%20%2B%20v4--pro-4D6BFE?style=flat-square">
   <img alt="license" src="https://img.shields.io/badge/license-Apache--2.0-94A3B8?style=flat-square">
 </p>
@@ -30,8 +30,11 @@ flowchart LR
 - **发现**：新项目、增长最快、最受欢迎、使用最广、AI 组织动态
 - **评估**：star 增长、活跃度、健康度、可学习性、技术栈画像
 - **理解**：代码地图、架构说明、三层学习地图（5 分钟 / 30 分钟 / 扩展练习）
+- **深读**：七章深读报告——架构 C4、方案权衡、模块边界、核心抽象、原则与违背点、适用场景、横向对比
+- **图表**：12 类学习图（时序 / 依赖 / 数据流 / 状态机 / 演进 diff…），点击节点直达 `file:line`
 - **运行**：A/B/C/D 可运行度评级 +「卡在哪、怎么修」的诊断
 - **追踪**：release、breaking change、license 变更、归档迁移（successor_of）
+- **翻译**：英文 doc 一键中文——原文 / 译文 / 双语对照，术语悬浮，代码块零改动
 
 ---
 
@@ -88,6 +91,10 @@ DeepWiki 已索引 140 万仓库、Google Code Wiki 免费、Zread 占据中文�
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 技术架构：分层、数据模型、采集管道、LLM 层、部署与成本 |
 | [docs/AI.md](docs/AI.md) | AI 能力：DeepSeek 路由与降级、RAG、Diff 摘要、引用校验、评测 |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | 路线图：90 天验证、里程碑、团队、预算、风险、KPI、商业化 |
+| [docs/DEV-PLAN.md](docs/DEV-PLAN.md) | 开发方案：三大能力集成排期、模块划分、数据模型增量、API 清单、预算与风险 |
+| [docs/DEEP-DIVE.md](docs/DEEP-DIVE.md) | 深读体系：七章深读（架构/权衡/边界/抽象/原则/场景/对比）、L1/L2/L3 分级、增量失效、验收 |
+| [docs/DIAGRAMS.md](docs/DIAGRAMS.md) | 图表中心：12 类学习图矩阵、统一图 IR、渲染栈选型、交互规范、大图降级 |
+| [docs/I18N.md](docs/I18N.md) | 一键翻译：mdast 保护管线、三级术语库、块级增量、合规边界、成本与验收 |
 | [docs/BRAND.md](docs/BRAND.md) | 品牌指南：命名故事、Logo 使用、色彩字体、文案语气 |
 
 **只有 10 分钟？** 读本页 + `ARCHITECTURE.md` §0.1 + `ROADMAP.md` §13。
