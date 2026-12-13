@@ -17,6 +17,42 @@ import type { CompareResponse, RankingsResponse, RepoRow } from "@/lib/types";
 const DEFAULT_A = "vllm-project/vllm";
 const DEFAULT_B = "openai/codex";
 
+type RawSide = Record<string, unknown>;
+
+/**
+ * 兼容两种后端字段形态：老契约 snake_case（full_name / open_issues / shared_topics）
+ * 与当前实现的 camelCase（fullName / openIssues / sharedTopics）。
+ * 形状不可用（没有 a/b）时返回 null，由调用方回退到演示拼装。
+ */
+function normalizeCompare(raw: unknown): CompareResponse | null {
+  if (!raw || typeof raw !== "object") return null;
+  const root = raw as Record<string, unknown>;
+  const side = (v: unknown): RawSide | null => (v && typeof v === "object" ? (v as RawSide) : null);
+  const ra = side(root.a);
+  const rb = side(root.b);
+  if (!ra || !rb) return null;
+  const num = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
+  const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+  const arr = (v: unknown) => (Array.isArray(v) ? v.filter((t): t is string => typeof t === "string") : []);
+
+  const toSide = (r: RawSide) => ({
+    full_name: str(r.full_name) ?? str(r.fullName) ?? "",
+    stars: num(r.stars),
+    forks: num(r.forks),
+    open_issues: num(r.open_issues ?? r.openIssues),
+    primary_language: str(r.primary_language) ?? str(r.primaryLanguage),
+    topics: arr(r.topics),
+    description: str(r.description),
+    tier: str(r.tier) as CompareResponse["a"]["tier"],
+  });
+
+  return {
+    a: toSide(ra),
+    b: toSide(rb),
+    shared_topics: arr(root.shared_topics ?? root.sharedTopics),
+  };
+}
+
 function CompareInner() {
   const router = useRouter();
   const sp = useSearchParams();
@@ -32,7 +68,9 @@ function CompareInner() {
     `/v1/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`,
     demoCompare(a, b, options),
   );
-  const { a: sa, b: sb, shared_topics } = cmpQ.data;
+  const liveCmp = cmpQ.live ? normalizeCompare(cmpQ.data) : null;
+  const usedDemo = liveCmp === null;
+  const { a: sa, b: sb, shared_topics } = liveCmp ?? demoCompare(a, b, options);
 
   function setSide(which: "a" | "b", value: string) {
     const na = which === "a" ? value : a;
@@ -82,7 +120,7 @@ function CompareInner() {
         <h1 className="page-h1">仓库对比</h1>
         <p className="page-sub">
           两仓并排看关键数字与共同主题；共同主题以青色高亮。选择写入 URL，可直接分享。
-          {!cmpQ.live && (
+          {usedDemo && (
             <>
               {" "}
               <DemoBadge />
