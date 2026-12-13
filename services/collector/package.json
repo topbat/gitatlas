@@ -11,6 +11,7 @@
     "cli": "tsx src/cli.ts"
   },
   "dependencies": {
+    "@gitatlas/analyzer": "workspace:^",
     "@gitatlas/db": "workspace:^",
     "@gitatlas/rankings": "workspace:^",
     "@gitatlas/shared": "workspace:^",

@@ -175,25 +175,36 @@ def main(argv: list[str] | None = None) -> int:
     if steps is not None:
         # 时序步骤走顶层 steps（TS 契约不变：zod 非严格模式剥离边上的 seq 键）
         payload["steps"] = steps
-    out_path = Path(args.out)
-    out_path.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    encoded = json.dumps(payload, ensure_ascii=False, indent=2)
+    to_stdout = args.out == "-"
+    if to_stdout:
+        # 迁移门禁/脚本用：JSON 走 stdout，人读日志走 stderr，互不污染
+        sys.stdout.write(encoded + "\n")
+        sys.stdout.flush()
+
+        def log(message: str) -> None:
+            print(message, file=sys.stderr)
+    else:
+        out_path = Path(args.out)
+        out_path.write_text(encoded, encoding="utf-8")
+
+        def log(message: str) -> None:
+            print(message)
 
     n_cycles = len(metrics.get("circles", []))
     extra = f" steps={len(steps)}" if steps is not None else ""
-    print(
+    log(
         f"[gitatlas-analyzer] {args.diagram_type}: nodes={len(ir['nodes'])} "
         f"edges={len(ir['edges'])} groups={len(ir['groups'])} cycles={n_cycles}{extra}"
     )
     for w in metrics.get("warnings", []):
-        print(f"[gitatlas-analyzer] warning: {w}")
-    print(f"[gitatlas-analyzer] IR OK (ir/v1) -> {out_path}")
+        log(f"[gitatlas-analyzer] warning: {w}")
+    log("[gitatlas-analyzer] IR OK (ir/v1) -> " + ("<stdout>" if to_stdout else args.out))
     if args.report_adapters:
         for lang, mode in sorted(STATUS.modes.items()):
             ts = STATUS.tree_sitter_available.get(lang)
             note = "" if ts else " (degraded: tree-sitter wheel unavailable)"
-            print(f"[gitatlas-analyzer] adapter {lang}: mode={mode}{note}")
+            log(f"[gitatlas-analyzer] adapter {lang}: mode={mode}{note}")
     return 0
 
 
