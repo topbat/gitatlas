@@ -325,7 +325,7 @@ function applyTheme(t){
   $$("#themeSwitch button").forEach(b => b.classList.toggle("on", b.dataset.theme === t));
 }
 function setTheme(t){ store.set("theme", t); applyTheme(t); toast("视觉方向：" + ({ teal: "A 深空青", graphite: "B 石墨紫", paper: "C 纸白蓝" }[t] || t)); }
-applyTheme(store.get("theme", "teal"));
+applyTheme(store.get("theme", "paper"));
 
 initSearch();
 window.addEventListener("hashchange", route);

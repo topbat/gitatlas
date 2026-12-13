@@ -30,7 +30,7 @@ html[data-theme="paper"]{
   --ink:#FBFAF6; --bg:#F4F3EE; --surface:#FFFFFF; --surface2:#F8F7F3; --surface3:#EFEEE8;
   --signal:#1D4ED8;
   --amber:#B45309; --blue:#0E7490; --purple:#7C3AED; --ok:#15803D; --err:#B91C1C;
-  --text:#191B20; --muted:#5B6069; --faint:#8C9199;
+  --text:#191B20; --muted:#5B6069; --faint:#78808A;
   --code:#1E3A8A; --link-hover:#0E3FA8;
   --shadow-color:rgba(17,24,39,.16);
 }

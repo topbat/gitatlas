@@ -68,7 +68,7 @@ function radarSvg(values, labels, size = 250){
     const [x,y] = pt(i, 118);
     return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle">${esc(labels[i])}</text>`;
   }).join("");
-  return `<svg class="radar" viewBox="0 0 ${size} ${Math.round(size*1.02)}">${grids}${axes}<polygon class="area" points="${area}"/>${labelsHtml}</svg>`;
+  return `<svg class="radar" viewBox="-46 -10 ${size + 92} ${size + 30}">${grids}${axes}<polygon class="area" points="${area}"/>${labelsHtml}</svg>`;
 }
 
 /* 条 */
