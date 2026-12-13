@@ -19,14 +19,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build (shared -> db -> api -> gateway -> web)
+      - name: Build (topological order across the workspace)
         run: |
-          pnpm --filter @gitatlas/shared build
-          pnpm --filter @gitatlas/db build
           pnpm --filter @gitatlas/db generate --help >/dev/null 2>&1 || true
-          pnpm --filter @gitatlas/ai-gateway build
-          pnpm --filter @gitatlas/api build
-          pnpm --filter @gitatlas/web build
+          pnpm -r --if-present build
       - name: Tests
         run: pnpm -r --if-present test
       - name: Python analyzer
