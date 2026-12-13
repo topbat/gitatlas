@@ -9,6 +9,7 @@ import { and, eq } from "drizzle-orm";
 import { buildIndex } from "@gitatlas/rag-worker";
 import { DEMO_FILES } from "./demo-files.js";
 import { seedDossierDemo } from "./seed-dossier.js";
+import { seedNotifications } from "./seed-notify.js";
 
 const DEMO_REPOS = [
   { githubId: 1, fullName: "vllm-project/vllm", description: "高吞吐 LLM 推理与服务引擎：PagedAttention + 连续批处理", openIssues: 1180, primaryLanguage: "Python", stars: 98700, forks: 13000, tier: "A" as const, licenseSpdx: "Apache-2.0", topics: ["llm", "inference"], headSha: "a1b2c3d4e5f60718", confidence: 0.93, healthScore: 95, learnScore: 87, categories: ["llm", "infra"], githubCreatedAt: new Date("2023-02-09T00:00:00Z") },
@@ -440,6 +441,9 @@ export async function seed(db: Db) {
   }
   // ---- M2.1 深读页演示数据（7 Tab 的真实表） ----
   await seedDossierDemo(db, idBySlug);
+
+  // ---- M3 站内通知：真实事件 + anonymous 投影（幂等） ----
+  await seedNotifications(db, idBySlug);
 
   return idBySlug;
 }

@@ -8,6 +8,7 @@ import { createTestDb } from "@gitatlas/db";
 import type { GatewayClient } from "@gitatlas/rag-worker";
 import { buildServer } from "../src/server.js";
 import { seed } from "../src/seed.js";
+import { seedNotifications } from "../src/seed-notify.js";
 import { DEMO_FILES } from "../src/demo-files.js";
 
 /** 演示网关客户端：从检索片段确定性生成可通过引用校验的回答（离线 Mock） */
@@ -33,10 +34,13 @@ function demoGatewayClient(): GatewayClient {
 
 const { db } = await createTestDb();
 const idBySlug = await seed(db);
+// seed() 已包含通知种子；这里再跑一次只用于证明幂等（第二次写入 0 条通知）
+const notifyStats = await seedNotifications(db, idBySlug);
 
 const app = await buildServer({ db, gatewayClient: demoGatewayClient() });
 const port = Number(process.env.PORT ?? 4000);
 await app.listen({ port, host: "127.0.0.1" });
 
 console.log(`dev demo api on http://127.0.0.1:${port} (PGlite in-memory, ${idBySlug.size} repos seeded)`);
+console.log(`notifications: +${notifyStats.notifications} on second pass (idempotent)`);
 console.log("try: curl \"http://127.0.0.1:4000/v1/search?q=agent\"");

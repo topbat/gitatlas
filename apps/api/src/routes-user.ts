@@ -14,15 +14,15 @@ const NoteBodySchema = z.object({
   path: z.string().max(500).nullable().optional(),
 });
 
-/** 订阅 / 收藏 / 笔记（MVP C 组）：身份取 header x-user-id，缺省 anonymous */
-export async function learnRoute(app: FastifyInstance, { db }: PluginOptions) {
+/** 订阅 / 收藏 / 笔记（MVP C 组）：身份经 AuthService（cookie → x-user-id → anonymous） */
+export async function learnRoute(app: FastifyInstance, { db, authService }: PluginOptions) {
   // ---- 订阅 ----
   app.post("/repos/:id/subscribe", async (req, reply) => {
     const id = repoIdOf(req);
     if (id === null) return reply.code(400).send({ error: "invalid repo id" });
     const [repo] = await db.select({ id: repos.id }).from(repos).where(eq(repos.id, id)).limit(1);
     if (!repo) return reply.code(404).send({ error: "repo not found" });
-    const userId = userIdOf(req);
+    const userId = await userIdOf(req, authService);
     await db.insert(subscriptions).values({ userId, repoId: id }).onConflictDoNothing();
     return { ok: true, userId, repoId: id };
   });
@@ -30,7 +30,7 @@ export async function learnRoute(app: FastifyInstance, { db }: PluginOptions) {
   app.delete("/repos/:id/unsubscribe", async (req, reply) => {
     const id = repoIdOf(req);
     if (id === null) return reply.code(400).send({ error: "invalid repo id" });
-    const userId = userIdOf(req);
+    const userId = await userIdOf(req, authService);
     const removed = await db
       .delete(subscriptions)
       .where(and(eq(subscriptions.userId, userId), eq(subscriptions.repoId, id)))
@@ -39,7 +39,7 @@ export async function learnRoute(app: FastifyInstance, { db }: PluginOptions) {
   });
 
   app.get("/me/subscriptions", async (req) => {
-    const userId = userIdOf(req);
+    const userId = await userIdOf(req, authService);
     const rows = await db
       .select({
         repoId: repos.id,
@@ -62,7 +62,7 @@ export async function learnRoute(app: FastifyInstance, { db }: PluginOptions) {
     if (!body.success) {
       return reply.code(400).send({ error: "invalid body", detail: body.error.flatten() });
     }
-    const userId = userIdOf(req);
+    const userId = await userIdOf(req, authService);
     const [repo] = await db.select({ id: repos.id }).from(repos).where(eq(repos.id, body.data.repoId)).limit(1);
     if (!repo) return reply.code(404).send({ error: "repo not found" });
     await db
@@ -76,7 +76,7 @@ export async function learnRoute(app: FastifyInstance, { db }: PluginOptions) {
   });
 
   app.get("/me/collections", async (req) => {
-    const userId = userIdOf(req);
+    const userId = await userIdOf(req, authService);
     const status = (req.query as { status?: string }).status;
     const conds = [eq(collections.userId, userId)];
     if (status === "wish" || status === "learning" || status === "done") {
@@ -108,7 +108,7 @@ export async function learnRoute(app: FastifyInstance, { db }: PluginOptions) {
     if (!body.success) {
       return reply.code(400).send({ error: "invalid body", detail: body.error.flatten() });
     }
-    const userId = userIdOf(req);
+    const userId = await userIdOf(req, authService);
     const [row] = await db
       .insert(notes)
       .values({ userId, repoId: id, body: body.data.body, path: body.data.path ?? null })
@@ -119,7 +119,7 @@ export async function learnRoute(app: FastifyInstance, { db }: PluginOptions) {
   app.get("/repos/:id/notes", async (req, reply) => {
     const id = repoIdOf(req);
     if (id === null) return reply.code(400).send({ error: "invalid repo id" });
-    const userId = userIdOf(req);
+    const userId = await userIdOf(req, authService);
     const rows = await db
       .select()
       .from(notes)

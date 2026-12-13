@@ -2,6 +2,8 @@ import type { IncomingHttpHeaders } from "node:http";
 import type { Db } from "@gitatlas/db";
 import type { Embedder, GatewayClient } from "@gitatlas/rag-worker";
 import type { Runbook, VerificationResult } from "@gitatlas/runbook-worker/dist/schema.js";
+import { ANONYMOUS_USER_ID } from "@gitatlas/shared";
+import { headerUserId, type AuthService } from "./auth-service.js";
 
 /** runbook 验证结果的内存暂存（MVP 无 runbook_verifications 表，重启即失） */
 export type RunbookEntry = {
@@ -21,12 +23,20 @@ export type PluginOptions = {
   gatewayClient?: GatewayClient;
   /** runbook 内存存储（默认每个 server 实例一个新 Map） */
   runbookStore?: RunbookStore;
+  /** 会话身份解析（server 构造并共享；直接注册插件的测试可省略） */
+  authService?: AuthService;
 };
 
-/** 用户身份：MVP 用 header x-user-id，缺省 anonymous */
-export function userIdOf(req: { headers: IncomingHttpHeaders }): string {
-  const h = req.headers["x-user-id"];
-  return typeof h === "string" && h.trim().length > 0 ? h : "anonymous";
+/**
+ * 用户身份：经 AuthService 解析（cookie 优先 → x-user-id → anonymous）。
+ * 没传 authService 时退回 M1 的 header 规则，仅用于直接注册插件的旧测试。
+ */
+export async function userIdOf(
+  req: { headers: IncomingHttpHeaders },
+  auth?: AuthService,
+): Promise<string> {
+  if (auth) return auth.resolveUserId(req);
+  return headerUserId(req) ?? ANONYMOUS_USER_ID;
 }
 
 /** /repos/:id/... 的 id 解析；非法返回 null */
