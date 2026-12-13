@@ -2,28 +2,168 @@ import type { FastifyInstance } from "fastify";
 import type { Db } from "@gitatlas/db";
 import {
   repos, deepDiveReports, deepDiveChapters, diagramIr, terms, skills, translations,
+  metricsDaily, repoScores, rankingSnapshots, releases,
 } from "@gitatlas/db";
-import { desc, eq, and, sql, ilike, ne } from "drizzle-orm";
+import { desc, eq, and, asc, gte, sql, ilike, ne } from "drizzle-orm";
+import {
+  BOARD_META,
+  RANKING_BOARDS,
+  SCORING_META,
+  rankingResponseSchema,
+  type RankingBoard,
+  type RankingFactor,
+} from "@gitatlas/shared";
+import { computeBoard, loadBoardData, readBoardSnapshot } from "./ranking-service.js";
 import { buildLearningPath } from "./learning-path.js";
 import { DEFAULT_GATEWAY_URL } from "./gateway.js";
 import { repoIdOf, type PluginOptions } from "./types.js";
 
-/** 榜单：board=fastest_7d（先以 stars 近似，指标 SQL 由 compute.metrics_daily 演进） */
+const IS_BOARD = new Set<string>(RANKING_BOARDS);
+const asBoard = (value: string | undefined): RankingBoard | null =>
+  value && IS_BOARD.has(value) ? (value as RankingBoard) : null;
+
+function parseLimit(raw: string | undefined, fallback: number, max: number): number | null {
+  if (raw === undefined || raw === "") return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > max) return null;
+  return n;
+}
+
+function parseMinConfidence(raw: string | undefined): number | null | undefined {
+  if (raw === undefined || raw === "") return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0 || n > 1) return undefined;
+  return n;
+}
+
+/**
+ * 榜单：快照快路径（当日 ranking_snapshots 命中）→ live computeBoard 慢路径。
+ * 返回结构严格由 rankingResponseSchema 校验，source 同时写在响应头与 body。
+ */
 export async function rankingsRoute(app: FastifyInstance, { db }: PluginOptions) {
-  app.get("/rankings", async (req) => {
-    const q = req.query as { board?: string; limit?: string };
-    const limit = Math.min(Number(q.limit ?? 20), 100);
-    const rows = await db
-      .select()
-      .from(repos)
-      .where(eq(repos.archived, false))
-      .orderBy(desc(repos.stars))
-      .limit(limit);
-    return { board: q.board ?? "fastest_7d", asOf: new Date().toISOString(), items: rows };
+  app.get("/rankings", async (req, reply) => {
+    const q = req.query as {
+      board?: string;
+      limit?: string;
+      lang?: string;
+      category?: string;
+      minConfidence?: string;
+    };
+
+    const board = asBoard(q.board ?? "trending_d7");
+    if (!board) {
+      return reply.code(400).send({
+        error: "invalid board",
+        board: q.board ?? null,
+        validBoards: RANKING_BOARDS,
+      });
+    }
+
+    const limit = parseLimit(q.limit, 20, 100);
+    if (limit === null) {
+      return reply.code(400).send({ error: "invalid limit", hint: "1–100" });
+    }
+    const minConfidence = parseMinConfidence(q.minConfidence);
+    if (minConfidence === undefined) {
+      return reply.code(400).send({ error: "invalid minConfidence", hint: "0–1" });
+    }
+
+    const lang = q.lang?.trim() || null;
+    const category = q.category?.trim() || null;
+    const now = new Date();
+    const opts = { now, limit, lang, category, minConfidence };
+
+    const snapshot = await readBoardSnapshot(db, board, opts);
+    const response =
+      snapshot ??
+      computeBoard(board, await loadBoardData(db, { lang, category, now }), {
+        ...opts,
+        source: "live",
+      });
+
+    reply.header("x-rankings-source", response.source ?? "live");
+    return rankingResponseSchema.parse(response);
+  });
+
+  /** 首页「今日增长最快」：按 7 日增量的日均值排序（复用 computeBoard 的准入与 why）。 */
+  app.get("/rankings/:board/movers", async (req, reply) => {
+    const board = asBoard((req.params as { board?: string }).board);
+    if (!board) {
+      return reply.code(400).send({
+        error: "invalid board",
+        board: (req.params as { board?: string }).board ?? null,
+        validBoards: RANKING_BOARDS,
+      });
+    }
+    const q = req.query as { limit?: string; lang?: string; category?: string };
+    const limit = parseLimit(q.limit, 5, 50);
+    if (limit === null) return reply.code(400).send({ error: "invalid limit", hint: "1–50" });
+
+    const now = new Date();
+    const computed = computeBoard(
+      board,
+      await loadBoardData(db, {
+        lang: q.lang?.trim() || null,
+        category: q.category?.trim() || null,
+        now,
+      }),
+      { now, limit: 100 },
+    );
+
+    const items = computed.items
+      .map((item) => ({
+        ...item,
+        delta7d: item.starsDelta7d,
+        dayAvg:
+          item.starsDelta7d === null
+            ? null
+            : Math.round((item.starsDelta7d / 7) * 10) / 10,
+      }))
+      .filter((item) => item.dayAvg !== null)
+      .sort((a, b) => (b.dayAvg ?? 0) - (a.dayAvg ?? 0))
+      .slice(0, limit);
+
+    return {
+      board,
+      asOf: computed.asOf,
+      source: "live",
+      basis: "starsDelta7d / 7",
+      scoring: SCORING_META,
+      items,
+    };
+  });
+
+  /** 真实计数：空库返回 0 与 asOf: null，不伪造任务健康度或成本。 */
+  app.get("/meta", async () => {
+    const [repoN] = await db.select({ n: sql<number>`count(*)::int` }).from(repos);
+    const [latest] = await db
+      .select({ dt: sql<string | null>`max(${rankingSnapshots.dt})` })
+      .from(rankingSnapshots);
+
+    const snapshotsAsOf = latest?.dt ? `${latest.dt}T00:00:00.000Z` : null;
+    const counts = new Map<string, number>();
+    if (latest?.dt) {
+      const rows = await db
+        .select({ board: rankingSnapshots.board, n: sql<number>`count(*)::int` })
+        .from(rankingSnapshots)
+        .where(eq(rankingSnapshots.dt, latest.dt))
+        .groupBy(rankingSnapshots.board);
+      for (const row of rows) counts.set(row.board, row.n);
+    }
+
+    return {
+      repos: repoN?.n ?? 0,
+      snapshotsAsOf,
+      boards: RANKING_BOARDS.map((board) => ({
+        board,
+        label: BOARD_META[board].label,
+        snapshots: counts.get(board) ?? 0,
+      })),
+    };
   });
 }
 
-/** 仓库详情 */
+/** 仓库详情：保留 repos 行，追加 30 点 series、health/learn 评分台账、最近 5 个 release 与上榜理由。 */
 export async function repoRoute(app: FastifyInstance, { db }: PluginOptions) {
   app.get("/repos/:owner/:repo", async (req, reply) => {
     const { owner, repo } = req.params as { owner: string; repo: string };
@@ -33,7 +173,74 @@ export async function repoRoute(app: FastifyInstance, { db }: PluginOptions) {
       .where(eq(repos.fullName, `${owner}/${repo}`))
       .limit(1);
     if (!row) return reply.code(404).send({ error: "repo not found" });
-    return row;
+
+    const since = new Date(Date.now() - 29 * 86_400_000);
+    const series = await db
+      .select({ dt: metricsDaily.dt, stars: metricsDaily.stars })
+      .from(metricsDaily)
+      .where(
+        and(
+          eq(metricsDaily.repoId, row.id),
+          gte(metricsDaily.dt, since.toISOString().slice(0, 10)),
+        ),
+      )
+      .orderBy(asc(metricsDaily.dt))
+      .limit(30);
+
+    const scoreRows = await db
+      .select()
+      .from(repoScores)
+      .where(eq(repoScores.repoId, row.id))
+      .orderBy(desc(repoScores.version), desc(repoScores.computedAt));
+
+    const latestScore = (kind: "health" | "learn") => {
+      const hit = scoreRows.find((s) => s.kind === kind);
+      if (!hit) return null;
+      return {
+        kind: hit.kind,
+        overall: hit.overall,
+        coveredWeight: hit.coveredWeight,
+        dims: hit.dims as Record<string, number | null>,
+        weights: hit.weights as Record<string, number>,
+        cohort: hit.cohort,
+        cohortPercentile: hit.cohortPercentile,
+        version: hit.version,
+        computedAt: hit.computedAt,
+      };
+    };
+
+    const recentReleases = await db
+      .select()
+      .from(releases)
+      .where(eq(releases.repoId, row.id))
+      .orderBy(desc(releases.publishedAt))
+      .limit(5);
+
+    const [snapshot] = await db
+      .select()
+      .from(rankingSnapshots)
+      .where(eq(rankingSnapshots.repoId, row.id))
+      .orderBy(desc(rankingSnapshots.dt), asc(rankingSnapshots.rank))
+      .limit(1);
+
+    return {
+      ...row,
+      series: series as Array<{ dt: string; stars: number }>,
+      scores: {
+        health: latestScore("health"),
+        learn: latestScore("learn"),
+      },
+      releases: recentReleases,
+      why: snapshot
+        ? {
+            board: snapshot.board,
+            asOf: `${snapshot.dt}T00:00:00.000Z`,
+            rank: snapshot.rank,
+            score: snapshot.score,
+            factors: (snapshot.factors ?? []) as RankingFactor[],
+          }
+        : null,
+    };
   });
 }
 

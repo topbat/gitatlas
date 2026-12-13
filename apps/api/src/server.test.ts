@@ -20,7 +20,7 @@ describe("api routes", () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.items.length).toBe(4);
-    expect(body.items[0].stars).toBeGreaterThanOrEqual(body.items[1].stars);
+    expect(body.items[0].rankScore).toBeGreaterThanOrEqual(body.items[1].rankScore);
   });
 
   it("repo detail + deepdive + diagrams", async () => {
