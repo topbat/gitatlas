@@ -863,6 +863,9 @@ code {
 .table-scroll,
 .scrollx {
   overflow-x: auto;
+  /* overflow-x:auto 会把 overflow-y 也变成 auto；表格/页签内 1px 的边框差
+     就会渲染出一条没用的竖向滚动条，这里显式关掉。 */
+  overflow-y: hidden;
 }
 
 .table,
@@ -1123,6 +1126,7 @@ table.data tr.whyrow td {
   border-bottom: 1px solid var(--line);
   margin: 22px 0 0;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: thin;
 }
 .tab {

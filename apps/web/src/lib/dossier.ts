@@ -290,6 +290,20 @@ function pickRunRating(raw: unknown): "A" | "B" | "C" | "D" | null {
 }
 
 /**
+ * 详情接口不返回 `asOf` 时，用日指标序列的最后一天当「数据截至」。
+ * 这是真实的数据日期（metrics_daily.dt），不是当前时间，也不是编的。
+ */
+function lastSeriesDay(obj: Record<string, unknown>): string | null {
+  const series = asArray<Record<string, unknown>>(obj.series);
+  for (let i = series.length - 1; i >= 0; i -= 1) {
+    const item = asRecord(series[i]);
+    const day = textOrNull(item?.dt) ?? textOrNull(item?.date);
+    if (day) return day;
+  }
+  return null;
+}
+
+/**
  * `GET /v1/repos/:owner/:repo` → RepoHeader。
  * 形状完全不像仓库（没有任何已知字段）时返回 null，页面显示「接口返回异常」，
  * 而不是渲染一张全是「—」的假页头。
@@ -346,7 +360,7 @@ export function normalizeRepoHeader(raw: unknown, owner: string, repo: string): 
     runbookRating: pickRunRating(
       obj.runbookRating ?? obj.runbook_rating ?? obj.runnableRating ?? obj.runnable_rating,
     ),
-    asOf: pickString(obj, ["asOf", "as_of", "dataAsOf", "data_as_of"]),
+    asOf: pickString(obj, ["asOf", "as_of", "dataAsOf", "data_as_of"]) ?? lastSeriesDay(obj),
     license: pickString(obj, ["licenseSpdx", "license_spdx", "license"]),
     archived: boolOrNull(obj.archived),
   };

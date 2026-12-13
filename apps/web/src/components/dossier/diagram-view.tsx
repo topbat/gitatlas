@@ -242,21 +242,23 @@ export function DiagramPreview({ diagrams }: { diagrams: DiagramView[] }) {
                   strokeWidth={1.2}
                   markerEnd="url(#dossier-arrow)"
                 >
-                  <title>
+                  {/* 用 <desc> 而不是 <title>：React 19 会把 <title> 当作文档元数据提升到
+                      <head>，服务端不在原位输出，导致 SVG 水合不一致（React #418）。 */}
+                  <desc>
                     {edge.src} → {edge.dst}
                     {edge.type ? ` (${edge.type})` : ""}
                     {edge.evidence ? ` · ${edge.evidence}` : ""}
-                  </title>
+                  </desc>
                 </path>
               );
             })}
 
             {placed.map((node) => (
               <g key={node.id}>
-                <title>
+                <desc>
                   {node.label}
                   {node.path ? ` · ${node.path}` : ""}
-                </title>
+                </desc>
                 <rect
                   x={node.x}
                   y={node.y}

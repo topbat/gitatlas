@@ -209,6 +209,31 @@ test("normalizeRepoHeader：读取嵌套 scores / 1 起评分 / tier 大小写",
   assert.deepEqual(header.topics, ["cli"]);
 });
 
+test("normalizeRepoHeader：缺 asOf 时回落到日指标序列最后一天，而不是当前时间", () => {
+  const withSeries = normalizeRepoHeader(
+    {
+      fullName: "o/r",
+      series: [
+        { dt: "2026-12-01", stars: 10 },
+        { dt: "2026-12-13", stars: 20 },
+      ],
+    },
+    "o",
+    "r",
+  );
+  assert.equal(withSeries?.asOf, "2026-12-13");
+
+  const explicit = normalizeRepoHeader(
+    { fullName: "o/r", asOf: "2026-12-12T08:00:00Z", series: [{ dt: "2026-12-13" }] },
+    "o",
+    "r",
+  );
+  assert.equal(explicit?.asOf, "2026-12-12T08:00:00Z");
+
+  const none = normalizeRepoHeader({ fullName: "o/r", series: [{ stars: 1 }] }, "o", "r");
+  assert.equal(none?.asOf, null);
+});
+
 test("normalizeRepoHeader：非法 tier / 形状不对 → null 或空字段", () => {
   const header = normalizeRepoHeader({ fullName: "o/r", tier: "Z" }, "o", "r");
   assert.ok(header);
