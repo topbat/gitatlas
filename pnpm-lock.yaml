@@ -205,6 +205,22 @@ importers:
         specifier: ^5.7.0
         version: 5.9.3
 
+  packages/analyzer:
+    dependencies:
+      '@gitatlas/shared':
+        specifier: workspace:^
+        version: link:../shared
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.8
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.8)(tsx@4.23.15)
+
   packages/db:
     dependencies:
       '@gitatlas/shared':
@@ -314,6 +330,9 @@ importers:
 
   services/collector:
     dependencies:
+      '@gitatlas/analyzer':
+        specifier: workspace:^
+        version: link:../../packages/analyzer
       '@gitatlas/db':
         specifier: workspace:^
         version: link:../../packages/db

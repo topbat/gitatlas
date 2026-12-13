@@ -17,11 +17,11 @@ import { releasesHandler } from "./handlers/releases.js";
 import { commitsStatsHandler } from "./handlers/commits-stats.js";
 import { issuesPrsHandler } from "./handlers/issues-prs.js";
 import {
-  analyzeHandler,
   hfModelsHandler,
   manifestDepsHandler,
   metricsRollupHandler,
 } from "./handlers/skeleton.js";
+import { analyzeHandler } from "./handlers/analyze.js";
 import { contributorsHandler } from "./handlers/contributors.js";
 import { dependentsHandler } from "./handlers/dependents.js";
 import { pkgDownloadsHandler } from "./handlers/pkg-downloads.js";

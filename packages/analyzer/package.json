@@ -1,0 +1,21 @@
+{
+  "name": "@gitatlas/analyzer",
+  "version": "0.2.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "parity": "node scripts/parity.mjs"
+  },
+  "dependencies": {
+    "@gitatlas/shared": "workspace:^",
+    "typescript": "^5.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "vitest": "^3.0.0"
+  }
+}

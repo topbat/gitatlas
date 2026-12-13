@@ -1,6 +1,6 @@
 /**
- * 尚未实现的 4 个任务骨架（PRODUCT-PLAN-v2 §9.1）：manifest-deps / hf-models /
- * metrics-rollup / analyze。
+ * 尚未实现的 3 个任务骨架（PRODUCT-PLAN-v2 §9.1）：manifest-deps / hf-models /
+ * metrics-rollup。
  *
  * 纪律：**没有实现就不写库、不编数字**。这些 handler 一律返回 skipped，
  * 看板会显示 `status=skipped + reason=M1 未实现…`；runner 不会把它们算作失败
@@ -50,16 +50,5 @@ export async function metricsRollupHandler(ctx: TaskContext): Promise<TaskHandle
   return notImplemented(
     ctx.task,
     "metrics_daily/stars_delta + 评分派生 → repo_scores；口径见 METRICS.md",
-  );
-}
-
-/**
- * TODO(M2)：git worktree（partial clone）→ services/analyzer 结构分析 →
- * diagram_ir / chunks + 级联派生任务。幂等键 repo_id + commit_sha；分析完删工作树。
- */
-export async function analyzeHandler(ctx: TaskContext): Promise<TaskHandlerResult> {
-  return notImplemented(
-    ctx.task,
-    "partial clone → analyzer → diagram_ir / chunks（repo_id + commit_sha）",
   );
 }
