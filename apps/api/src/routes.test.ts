@@ -10,8 +10,8 @@ async function appWithSeed() {
   const app = await buildServer({ db });
   const list = await app.inject({ method: "GET", url: "/v1/rankings?limit=10" });
   const bySlug: Record<string, number> = {};
-  for (const r of list.json().items as Array<{ fullName: string; id: number }>) {
-    bySlug[r.fullName] = r.id;
+  for (const r of list.json().items as Array<{ fullName: string; repoId: number }>) {
+    bySlug[r.fullName] = r.repoId;
   }
   return { app, db, bySlug };
 }

@@ -132,14 +132,19 @@ export const rankingItemSchema = z.object({
   stars: z.number().int().nonnegative(),
   forks: z.number().int().nonnegative(),
   openIssues: z.number().int().nonnegative(),
-  starsDelta7d: z.number().int(),
-  starsDelta30d: z.number().int(),
+  /** 无对应窗口快照时为 null，绝不回退 0 假装「没有增长」 */
+  starsDelta1d: z.number().int().nullable(),
+  starsDelta7d: z.number().int().nullable(),
+  starsDelta30d: z.number().int().nullable(),
   /** 展示用：裸相对增长率，0.075 = 7.5% */
   growth7d: z.number().nullable(),
-  /** 排序用：收缩增长率 */
+  /** 展示用：收缩增长率（7 日窗口） */
   shrunk7d: z.number().nullable(),
   confidence: z.number().min(0).max(1).nullable(),
-  /** 排序用：shrunk7d × confidence，前端必须按它降序 */
+  /**
+   * 榜单最终排序分，前端必须按它降序。
+   * 增长类榜单 = shrunk_growth × C；合成类榜单 = 0–100 分（Trending / New / Most Used / Active）。
+   */
   rankScore: z.number().nullable(),
   healthScore: z.number().min(0).max(100).nullable(),
   learnScore: z.number().min(0).max(100).nullable(),
@@ -155,6 +160,8 @@ export type RankingItem = z.infer<typeof rankingItemSchema>;
 export const rankingResponseSchema = z.object({
   board: z.enum(RANKING_BOARDS),
   asOf: z.string(),
+  /** 快照快路径 / 即时计算慢路径，前端用于显示「数据截至」来源 */
+  source: z.enum(["snapshot", "live"]).optional(),
   scoring: z.object({
     version: z.literal("rank/v1"),
     k: z.number(),
@@ -164,6 +171,33 @@ export const rankingResponseSchema = z.object({
   items: z.array(rankingItemSchema),
 });
 export type RankingResponse = z.infer<typeof rankingResponseSchema>;
+
+export const BOARD_META: Record<RankingBoard, { label: string; description: string }> = {
+  trending_d1: {
+    label: "今日热门",
+    description: "0.5×增长 + 0.2×commit + 0.15×release + 0.15×社区；排除归档与创建 < 7 天",
+  },
+  trending_d7: {
+    label: "7 日热门",
+    description: "0.5×7 日增长 + 0.2×commit + 0.15×release + 0.15×社区；排除归档与创建 < 7 天",
+  },
+  fastest: {
+    label: "增长最快（30d）",
+    description: "30 日收缩增长率 × 可信度 C；star ≥ 500，C ≥ 0.5",
+  },
+  most_used: {
+    label: "使用最广",
+    description: "被依赖 / 下载量 / 生态引用加权；至少 2 个代理指标可用",
+  },
+  new: {
+    label: "新项目",
+    description: "0.4×增长 + 0.3×可学习性 + 0.3×健康；创建 ≤ 180 天，star ≥ 100",
+  },
+  active: {
+    label: "最活跃",
+    description: "commit + PR + issue + release 的 90 天加权；排除归档",
+  },
+};
 
 export const SCORING_META = {
   version: "rank/v1" as const,
@@ -175,10 +209,16 @@ export const SCORING_META = {
 /** 榜单准入规则（与 METRICS 一致，集中一处，避免 0.4/0.5/0.8 三套并存） */
 export const BOARD_RULES: Record<
   RankingBoard,
-  { minConfidence: number; minStars: number; maxAgeDays?: number; excludeArchived: boolean }
+  {
+    minConfidence: number;
+    minStars: number;
+    minAgeDays?: number;
+    maxAgeDays?: number;
+    excludeArchived: boolean;
+  }
 > = {
-  trending_d1: { minConfidence: 0.4, minStars: 0, excludeArchived: true },
-  trending_d7: { minConfidence: 0.4, minStars: 0, excludeArchived: true },
+  trending_d1: { minConfidence: 0.4, minStars: 0, minAgeDays: 7, excludeArchived: true },
+  trending_d7: { minConfidence: 0.4, minStars: 0, minAgeDays: 7, excludeArchived: true },
   fastest: { minConfidence: 0.5, minStars: 500, excludeArchived: true },
   most_used: { minConfidence: 0.4, minStars: 0, excludeArchived: true },
   new: { minConfidence: 0.4, minStars: 100, maxAgeDays: 180, excludeArchived: true },
@@ -197,6 +237,10 @@ export function boardAccepts(
   if (rule.maxAgeDays !== undefined) {
     if (item.ageDays === null || item.ageDays === undefined) return false;
     if (item.ageDays > rule.maxAgeDays) return false;
+  }
+  // 最小年龄：未知年龄不等于「太新」，只有确证不足 7 天才剔除
+  if (rule.minAgeDays !== undefined && item.ageDays !== null && item.ageDays !== undefined) {
+    if (item.ageDays < rule.minAgeDays) return false;
   }
   return true;
 }

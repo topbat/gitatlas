@@ -37,8 +37,8 @@ describe("POST /v1/repos/:id/ask", () => {
     await seed(db);
     const app = await buildServer({ db, gatewayClient: goodGateway });
     const list = await app.inject({ method: "GET", url: "/v1/rankings?limit=10" });
-    const codexId = (list.json().items as Array<{ fullName: string; id: number }>)
-      .find((r) => r.fullName === "openai/codex")!.id;
+    const codexId = (list.json().items as Array<{ fullName: string; repoId: number }>)
+      .find((r) => r.fullName === "openai/codex")!.repoId;
 
     expect(await chunkCount(db, codexId)).toBe(0); // 尚未建索引
 
@@ -69,8 +69,8 @@ describe("POST /v1/repos/:id/ask", () => {
     await seed(db);
     const app = await buildServer({ db, gatewayClient: badGateway });
     const list = await app.inject({ method: "GET", url: "/v1/rankings?limit=10" });
-    const vllmId = (list.json().items as Array<{ fullName: string; id: number }>)
-      .find((r) => r.fullName === "vllm-project/vllm")!.id;
+    const vllmId = (list.json().items as Array<{ fullName: string; repoId: number }>)
+      .find((r) => r.fullName === "vllm-project/vllm")!.repoId;
 
     const res = await app.inject({
       method: "POST",
@@ -113,8 +113,8 @@ describe("runbook / devcontainer", () => {
     await seed(db);
     const app = await buildServer({ db });
     const list = await app.inject({ method: "GET", url: "/v1/rankings?limit=10" });
-    const codexId = (list.json().items as Array<{ fullName: string; id: number }>)
-      .find((r) => r.fullName === "openai/codex")!.id;
+    const codexId = (list.json().items as Array<{ fullName: string; repoId: number }>)
+      .find((r) => r.fullName === "openai/codex")!.repoId;
 
     const res = await app.inject({
       method: "POST",
@@ -143,8 +143,8 @@ describe("runbook / devcontainer", () => {
     await seed(db);
     const app = await buildServer({ db });
     const list = await app.inject({ method: "GET", url: "/v1/rankings?limit=10" });
-    const codexId = (list.json().items as Array<{ fullName: string; id: number }>)
-      .find((r) => r.fullName === "openai/codex")!.id;
+    const codexId = (list.json().items as Array<{ fullName: string; repoId: number }>)
+      .find((r) => r.fullName === "openai/codex")!.repoId;
 
     // 无快照 → 内置演示文件（Python 源码但无 manifest → base 镜像兜底）
     const fallback = await app.inject({ method: "GET", url: `/v1/repos/${codexId}/devcontainer` });

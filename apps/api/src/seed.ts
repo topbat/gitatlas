@@ -3,17 +3,155 @@
  * 真实数据由 services/collector 入库，本脚本不覆盖已有数据。
  */
 import { createHash } from "node:crypto";
-import { createTestDb, repos, terms, diagramIr, deepDiveReports, deepDiveChapters, chunks, skills, collections, notes } from "@gitatlas/db";
+import { createTestDb, repos, terms, diagramIr, deepDiveReports, deepDiveChapters, chunks, skills, collections, notes, metricsDaily, repoScores, releases } from "@gitatlas/db";
 import type { Db } from "@gitatlas/db";
 import { buildIndex } from "@gitatlas/rag-worker";
 import { DEMO_FILES } from "./demo-files.js";
 
 const DEMO_REPOS = [
-  { githubId: 1, fullName: "vllm-project/vllm", primaryLanguage: "Python", stars: 98700, forks: 13000, tier: "A" as const, licenseSpdx: "Apache-2.0", topics: ["llm", "inference"], headSha: "a1b2c3d4e5f60718" },
-  { githubId: 2, fullName: "openai/codex", primaryLanguage: "Rust", stars: 138000, forks: 15000, tier: "A" as const, licenseSpdx: "Apache-2.0", topics: ["agent", "cli"], headSha: "b2c3d4e5f6071829" },
-  { githubId: 3, fullName: "deepseek-ai/deepseek-harness", primaryLanguage: "TypeScript", stars: 294000, forks: 21000, tier: "A" as const, licenseSpdx: "MIT", topics: ["agent", "plugin"], headSha: "c3d4e5f60718293a" },
-  { githubId: 4, fullName: "modelcontextprotocol/python-sdk", primaryLanguage: "Python", stars: 25100, forks: 3200, tier: "B" as const, licenseSpdx: "MIT", topics: ["mcp", "sdk"], headSha: "d4e5f60718293a4b" },
+  { githubId: 1, fullName: "vllm-project/vllm", primaryLanguage: "Python", stars: 98700, forks: 13000, tier: "A" as const, licenseSpdx: "Apache-2.0", topics: ["llm", "inference"], headSha: "a1b2c3d4e5f60718", confidence: 0.93, healthScore: 95, learnScore: 87, categories: ["llm", "infra"], githubCreatedAt: new Date("2023-02-09T00:00:00Z") },
+  { githubId: 2, fullName: "openai/codex", primaryLanguage: "Rust", stars: 138000, forks: 15000, tier: "A" as const, licenseSpdx: "Apache-2.0", topics: ["agent", "cli"], headSha: "b2c3d4e5f6071829", confidence: 0.90, healthScore: 88, learnScore: 82, categories: ["agent", "tool"], githubCreatedAt: new Date("2025-04-16T00:00:00Z") },
+  { githubId: 3, fullName: "deepseek-ai/deepseek-harness", primaryLanguage: "TypeScript", stars: 294000, forks: 21000, tier: "A" as const, licenseSpdx: "MIT", topics: ["agent", "plugin"], headSha: "c3d4e5f60718293a", confidence: 0.82, healthScore: 84, learnScore: 78, categories: ["agent", "llm"], githubCreatedAt: new Date("2026-10-02T00:00:00Z") },
+  { githubId: 4, fullName: "modelcontextprotocol/python-sdk", primaryLanguage: "Python", stars: 25100, forks: 3200, tier: "B" as const, licenseSpdx: "MIT", topics: ["mcp", "sdk"], headSha: "d4e5f60718293a4b", confidence: 0.88, healthScore: 80, learnScore: 74, categories: ["mcp", "infra"], githubCreatedAt: new Date("2024-11-19T00:00:00Z") },
 ];
+
+/** 演示用指标画像：让榜单在没有真实采集时也有可复算的 1d/7d/30d 窗口。 */
+const DEMO_METRICS: Record<string, { d1: number; d7: number; d30: number; commitsPerDay: number }> = {
+  "vllm-project/vllm": { d1: 950, d7: 6900, d30: 21500, commitsPerDay: 120 },
+  "openai/codex": { d1: 1100, d7: 8600, d30: 26000, commitsPerDay: 80 },
+  "deepseek-ai/deepseek-harness": { d1: 1600, d7: 9400, d30: 18700, commitsPerDay: 200 },
+  "modelcontextprotocol/python-sdk": { d1: 120, d7: 900, d30: 3600, commitsPerDay: 6 },
+};
+
+const DEMO_RELEASES: Record<string, Array<{ tag: string; daysAgo: number; breaking?: boolean; summary: string }>> = {
+  "vllm-project/vllm": [
+    { tag: "v0.12.0", daysAgo: 2, breaking: true, summary: "默认启用 V1 引擎；调度器接口变更" },
+    { tag: "v0.11.2", daysAgo: 9, summary: "修复 torch.load 权重安全公告" },
+    { tag: "v0.11.1", daysAgo: 16, summary: "PagedAttention 显存回收修复" },
+    { tag: "v0.11.0", daysAgo: 30, summary: "默认 FP8 KV cache" },
+    { tag: "v0.10.0", daysAgo: 60, summary: "连续批处理调度优化" },
+  ],
+  "deepseek-ai/deepseek-harness": [
+    { tag: "v0.9.2", daysAgo: 1, summary: "harness 插件 API 稳定" },
+    { tag: "v0.9.1", daysAgo: 8, summary: "MCP tool-calling 支持" },
+    { tag: "v0.9.0", daysAgo: 20, breaking: true, summary: "registry 注册方式变更" },
+  ],
+  "openai/codex": [
+    { tag: "v0.42.0", daysAgo: 3, summary: "新增 MCP 工具审批流" },
+    { tag: "v0.41.0", daysAgo: 25, summary: "沙箱执行性能提升" },
+  ],
+  "modelcontextprotocol/python-sdk": [
+    { tag: "v1.8.0", daysAgo: 5, summary: "stdio transport 修复" },
+  ],
+};
+
+const HEALTH_WEIGHTS = { activity: 20, response: 15, merge: 15, release: 10, busFactor: 15, backlog: 10, security: 10, community: 5 };
+const LEARN_WEIGHTS = { docs: 22, tests: 18, structure: 18, contrib: 12, churn: 10, agentReady: 10, sizeFit: 10 };
+
+/** 演示指标：90 天日快照 + health/learn 台账 + release，让 6 个榜单离线可算。 */
+async function seedRankingFacts(db: Db, idBySlug: Map<string, number>) {
+  const now = new Date();
+  const day = (daysAgo: number) => new Date(now.getTime() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+  const weekdayFactor = [0.55, 1.1, 1.2, 1.15, 1.05, 0.9, 0.6];
+
+  const metricRows: Array<typeof metricsDaily.$inferInsert> = [];
+  for (const repo of DEMO_REPOS) {
+    const id = idBySlug.get(repo.fullName);
+    const profile = DEMO_METRICS[repo.fullName];
+    if (!id || !profile) continue;
+
+    const starsAt = (daysAgo: number) => {
+      if (daysAgo <= 7) return Math.round(repo.stars - (profile.d7 * daysAgo) / 7);
+      if (daysAgo <= 30) {
+        return Math.round(repo.stars - profile.d7 - ((profile.d30 - profile.d7) * (daysAgo - 7)) / 23);
+      }
+      return Math.round(repo.stars - profile.d30);
+    };
+
+    for (let i = 0; i < 90; i += 1) {
+      const d = new Date(now.getTime() - i * 86_400_000);
+      metricRows.push({
+        repoId: id,
+        dt: day(i),
+        stars: starsAt(i),
+        starsDelta: i === 89 ? null : starsAt(i) - starsAt(i + 1),
+        commits: Math.max(0, Math.round(profile.commitsPerDay * weekdayFactor[d.getUTCDay()])),
+        releases: 0,
+      });
+    }
+  }
+  if (metricRows.length > 0) {
+    await db.insert(metricsDaily).values(metricRows).onConflictDoNothing();
+  }
+
+  const scoreRows: Array<typeof repoScores.$inferInsert> = [];
+  for (const repo of DEMO_REPOS) {
+    const id = idBySlug.get(repo.fullName);
+    if (!id) continue;
+    const health = repo.healthScore;
+    const learn = repo.learnScore;
+    scoreRows.push({
+      repoId: id,
+      commitSha: repo.headSha,
+      kind: "health",
+      dims: {
+        activity: health,
+        response: health - 3,
+        merge: health - 5,
+        release: health - 2,
+        busFactor: health - 6,
+        backlog: health - 4,
+        security: health + 2,
+        community: health - 5,
+      },
+      weights: HEALTH_WEIGHTS,
+      overall: health,
+      coveredWeight: 100,
+      cohort: "all",
+      cohortPercentile: Math.round(health),
+    });
+    scoreRows.push({
+      repoId: id,
+      commitSha: repo.headSha,
+      kind: "learn",
+      dims: {
+        docs: learn,
+        tests: learn - 4,
+        structure: learn + 2,
+        contrib: learn - 3,
+        churn: learn,
+        agentReady: learn - 6,
+        sizeFit: learn - 2,
+      },
+      weights: LEARN_WEIGHTS,
+      overall: learn,
+      coveredWeight: 100,
+      cohort: `lang:${repo.primaryLanguage}`,
+      cohortPercentile: Math.round(learn),
+    });
+  }
+  if (scoreRows.length > 0) {
+    await db.insert(repoScores).values(scoreRows).onConflictDoNothing();
+  }
+
+  const releaseRows: Array<typeof releases.$inferInsert> = [];
+  for (const repo of DEMO_REPOS) {
+    const id = idBySlug.get(repo.fullName);
+    if (!id) continue;
+    for (const rel of DEMO_RELEASES[repo.fullName] ?? []) {
+      releaseRows.push({
+        repoId: id,
+        tag: rel.tag,
+        publishedAt: new Date(now.getTime() - rel.daysAgo * 86_400_000),
+        breaking: rel.breaking ?? false,
+        summary: rel.summary,
+      });
+    }
+  }
+  if (releaseRows.length > 0) {
+    await db.insert(releases).values(releaseRows).onConflictDoNothing();
+  }
+}
 
 export async function seed(db: Db) {
   const idBySlug = new Map<string, number>();
@@ -21,6 +159,7 @@ export async function seed(db: Db) {
     const [row] = await db.insert(repos).values(r).onConflictDoNothing().returning();
     if (row) idBySlug.set(r.fullName, row.id);
   }
+  await seedRankingFacts(db, idBySlug);
   await db
     .insert(terms)
     .values([
