@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@gitatlas/db": "workspace:^",
+    "@gitatlas/rankings": "workspace:^",
     "@gitatlas/shared": "workspace:^",
     "drizzle-orm": "^0.44.0"
   },

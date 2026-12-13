@@ -100,7 +100,7 @@ API_BASE=http://127.0.0.1:4100 pnpm --filter @gitatlas/web exec next start -p 32
 ## 6. 已知边界（按优先级）
 
 1. **`most_used` 榜目前为空**：`dependents / downloads / references` 三个代理指标尚无采集源，榜为空是正确行为（页面写明原因）。接入后即出榜。
-2. **每小时重算未接线**：`persistBoard` 已具备幂等写盘能力，但 `rankings-recompute` 任务仍是骨架——需要把 worker 与快照写盘连起来（M1 尾巴）。
+2. **每小时重算已接线（2026-12-13）**：`rankings-recompute` 逐榜 `loadBoardData → computeBoard → persistBoard` 写当日 `ranking_snapshots`（同一天重复跑幂等、淘汰行自动删除）；空榜写空且任务仍为 ok，单榜失败不拖垮其它榜、终态失败进 DLQ。快路径 `x-rankings-source: snapshot` 已由重算数据驱动。
 3. **站内订阅 / `/watch` 未做**：导航「关注」为不可点击项，计划排在 M1 末尾或随 M3 通知一起做。
 4. **Dev 环境 HMR**：dev server 默认只信 `localhost`，用 `127.0.0.1` 打开会阻止 HMR 导致整页不 hydrate（现象：按钮点了没反应）。已在 `next.config.mjs` 加 `allowedDevOrigins`。
 5. **collector 的 `issues-prs`** 只刷新 `repos.open_issues`，issue/PR 生命周期表留 M2；`commits-stats` 用 REST 近 7 天最多 5 页替代 GraphQL，超限标 `truncated` 而不写 0。
@@ -111,7 +111,7 @@ API_BASE=http://127.0.0.1:4100 pnpm --filter @gitatlas/web exec next start -p 32
 
 ## 7. 下一步（M1 尾巴 → M2）
 
-1. `rankings-recompute` 接入 worker：每小时写 `ranking_snapshots`，让快路径真正生效
+1. ✅ `rankings-recompute` 已接入 worker：每小时写 `ranking_snapshots`，快路径已生效（2026-12-13 完成）
 2. `most_used` 三个代理指标落到采集任务（`dependents`、`pkg-downloads`）
 3. `/watch`（匿名 + localStorage 收藏/订阅）与首页订阅入口
 4. 进入 M2：深读页 7 Tab + P0 四图 + analyzer 迁移门禁

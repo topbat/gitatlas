@@ -1,5 +1,5 @@
 /**
- * 其余 9 个任务的骨架（PRODUCT-PLAN-v2 §9.1）。
+ * 其余 8 个任务的骨架（PRODUCT-PLAN-v2 §9.1）。
  *
  * 纪律：**没有实现就不写库、不编数字**。这些 handler 一律返回 skipped，
  * 看板会显示 `status=skipped + reason=M1 未实现…`；runner 不会把它们算作失败
@@ -87,18 +87,6 @@ export async function advisoriesHandler(ctx: TaskContext): Promise<TaskHandlerRe
  */
 export async function hfModelsHandler(ctx: TaskContext): Promise<TaskHandlerResult> {
   return notImplemented(ctx.task, "Hugging Face API → 组织雷达；表未建（M2）");
-}
-
-/**
- * TODO(M2)：读 metrics_daily + 事件流，调 packages/shared/ranking.ts 的
- * shrunkGrowth/rankScore 生成 trend_boards + trend_entries(why_factors)。
- * 硬约束：重算失败保留上一版榜单，不空窗；as_of 必须与快照行同源。
- */
-export async function rankingsRecomputeHandler(ctx: TaskContext): Promise<TaskHandlerResult> {
-  return notImplemented(
-    ctx.task,
-    "shared/ranking 计算 → trend_boards + trend_entries；失败保留上一版",
-  );
 }
 
 /**

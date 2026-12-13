@@ -25,8 +25,8 @@ import {
   manifestDepsHandler,
   metricsRollupHandler,
   pkgDownloadsHandler,
-  rankingsRecomputeHandler,
 } from "./handlers/skeleton.js";
+import { rankingsRecomputeHandler } from "./handlers/rankings-recompute.js";
 
 /**
  * 需要仓库上下文的 12 个任务。两个例外是纯计算任务：

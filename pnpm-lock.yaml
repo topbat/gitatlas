@@ -139,6 +139,9 @@ importers:
       '@gitatlas/rag-worker':
         specifier: workspace:^
         version: link:../../services/rag-worker
+      '@gitatlas/rankings':
+        specifier: workspace:^
+        version: link:../../packages/rankings
       '@gitatlas/runbook-worker':
         specifier: workspace:^
         version: link:../../services/runbook-worker
@@ -224,6 +227,31 @@ importers:
         specifier: ^3.0.0
         version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.8)(tsx@4.23.15)
 
+  packages/rankings:
+    dependencies:
+      '@gitatlas/db':
+        specifier: workspace:^
+        version: link:../db
+      '@gitatlas/shared':
+        specifier: workspace:^
+        version: link:../shared
+      drizzle-orm:
+        specifier: ^0.44.0
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(postgres@3.4.11)
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.3.0
+        version: 0.3.16
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.8
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.8)(tsx@4.23.15)
+
   packages/shared:
     dependencies:
       zod:
@@ -286,6 +314,9 @@ importers:
       '@gitatlas/db':
         specifier: workspace:^
         version: link:../../packages/db
+      '@gitatlas/rankings':
+        specifier: workspace:^
+        version: link:../../packages/rankings
       '@gitatlas/shared':
         specifier: workspace:^
         version: link:../../packages/shared
