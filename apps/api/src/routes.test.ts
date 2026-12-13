@@ -104,24 +104,27 @@ describe("GET /v1/repos/:id/similar", () => {
 });
 
 describe("GET /v1/repos/:id/path", () => {
+  // vllm 现在同时有 module_dep 与 sequence 两张图，pathRoute 会优先 sequence，
+  // 所以 module_dep 的 BFS 行为用只挂了 module_dep 的 harness 来验证。
   it("builds entry→infra BFS steps from module_dep IR", async () => {
     const { app, bySlug } = await appWithSeed();
-    const res = await app.inject({ method: "GET", url: `/v1/repos/${bySlug["vllm-project/vllm"]}/path` });
+    const res = await app.inject({ method: "GET", url: `/v1/repos/${bySlug["deepseek-ai/deepseek-harness"]}/path` });
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.source).toBe("module_dep");
-    expect(body.steps.map((s: { title: string }) => s.title)).toEqual(["入口层", "引擎", "执行核心", "Worker"]);
-    expect(body.steps[0].path).toBe("vllm/entrypoints");
+    expect(body.steps.map((s: { title: string }) => s.title)).toEqual(["入口层", "引擎", "执行核心", "插件层"]);
+    expect(body.steps[0].path).toBe("src/entrypoints");
     expect(body.steps[0].why).toContain("入口");
     expect(body.steps[3].why).toContain("最后");
     expect(body.steps.map((s: { order: number }) => s.order)).toEqual([0, 1, 2, 3]);
   });
 
-  it("prefers latest sequence IR when present", async () => {
+  it("prefers sequence IR when present", async () => {
     const { app, db, bySlug } = await appWithSeed();
+    const sdkId = bySlug["modelcontextprotocol/python-sdk"];
     await db.insert(diagramIr).values({
-      repoId: bySlug["vllm-project/vllm"],
-      commitSha: "a1b2c3d4e5f60718",
+      repoId: sdkId,
+      commitSha: "d4e5f60718293a4b",
       diagramType: "sequence",
       ir: {
         nodes: [
@@ -135,7 +138,7 @@ describe("GET /v1/repos/:id/path", () => {
         ],
       },
     });
-    const res = await app.inject({ method: "GET", url: `/v1/repos/${bySlug["vllm-project/vllm"]}/path` });
+    const res = await app.inject({ method: "GET", url: `/v1/repos/${sdkId}/path` });
     expect(res.json().source).toBe("sequence");
     expect(res.json().steps.length).toBe(3);
     expect(res.json().steps[2].title).toBe("PGlite");
@@ -198,9 +201,9 @@ describe("GET /v1/ops/*", () => {
     const res = await app.inject({ method: "GET", url: "/v1/ops/stats" });
     expect(res.json()).toEqual({
       repos: 4,
-      chapters: 2,
+      chapters: 5,
       translations: 0,
-      avgConfidence: 0.84, // (0.86 + 0.82) / 2
+      avgConfidence: 0.84, // (0.90 + 0.86 + 0.82 + 0.84 + 0.78) / 5
     });
   });
 });

@@ -9,11 +9,14 @@ import {
   BOARD_META,
   RANKING_BOARDS,
   SCORING_META,
+  DEEP_DIVE_TABS,
+  isDeepDiveTab,
   rankingResponseSchema,
   type RankingBoard,
   type RankingFactor,
 } from "@gitatlas/shared";
 import { computeBoard, loadBoardData, readBoardSnapshot } from "./ranking-service.js";
+import { getRepoExtras, getTab } from "./dossier-service.js";
 import { buildLearningPath } from "./learning-path.js";
 import { DEFAULT_GATEWAY_URL } from "./gateway.js";
 import { repoIdOf, type PluginOptions } from "./types.js";
@@ -224,6 +227,9 @@ export async function repoRoute(app: FastifyInstance, { db }: PluginOptions) {
       .orderBy(desc(rankingSnapshots.dt), asc(rankingSnapshots.rank))
       .limit(1);
 
+    // 增量字段：深读页需要的三个指标；取不到就是 null（不伪造 0）
+    const extras = await getRepoExtras(db, row.id);
+
     return {
       ...row,
       series: series as Array<{ dt: string; stars: number }>,
@@ -241,7 +247,27 @@ export async function repoRoute(app: FastifyInstance, { db }: PluginOptions) {
             factors: (snapshot.factors ?? []) as RankingFactor[],
           }
         : null,
+      contributorsCount: extras.contributorsCount,
+      usage: extras.usage,
+      runbookRating: extras.runbookRating,
     };
+  });
+}
+
+/** 深读页 7 Tab（契约见 packages/shared/src/dossier.ts） */
+export async function dossierTabRoute(app: FastifyInstance, { db }: PluginOptions) {
+  app.get("/repos/:owner/:repo/tabs/:tab", async (req, reply) => {
+    const { owner, repo, tab } = req.params as { owner: string; repo: string; tab: string };
+    if (!isDeepDiveTab(tab)) {
+      return reply.code(400).send({
+        error: "invalid tab",
+        tab,
+        validTabs: DEEP_DIVE_TABS,
+      });
+    }
+    const envelope = await getTab(db, `${owner}/${repo}`, tab);
+    if (!envelope) return reply.code(404).send({ error: "repo not found" });
+    return envelope;
   });
 }
 
