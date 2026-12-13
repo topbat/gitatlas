@@ -55,6 +55,7 @@ nav:
       - 开发方案: DEV-PLAN.md
       - M1 交付状态: M1-STATUS.md
       - M2 交付状态: M2-STATUS.md
+      - M3 交付状态: M3-STATUS.md
       - 深读体系: DEEP-DIVE.md
       - 分析器: ANALYZER.md
       - Workers 落库（M3）: M3-WORKERS.md

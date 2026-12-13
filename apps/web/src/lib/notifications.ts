@@ -135,6 +135,8 @@ export type NotificationGroup = {
   /** UTC 日期（YYYY-MM-DD）；时间不可解析时为 "unknown" */
   key: string;
   label: string;
+  /** 第一条分组即数据里最新的一天（不依赖本机时钟） */
+  latest: boolean;
   items: NotificationItem[];
 };
 
@@ -143,21 +145,16 @@ function dayKeyOf(item: NotificationItem): string {
   return Number.isNaN(t) ? "unknown" : new Date(t).toISOString().slice(0, 10);
 }
 
-function shiftDay(day: string, delta: number): string {
-  const ms = Date.parse(`${day}T00:00:00.000Z`);
-  if (Number.isNaN(ms)) return "";
-  return new Date(ms + delta * 86_400_000).toISOString().slice(0, 10);
-}
-
 /**
  * 按天分组（输入应已倒序；本函数不再排序）。
- * 「今天 / 昨天」的参照是响应的 asOf，而不是本机时钟 —— 服务端和浏览器渲染同一份数据，
- * 不会因为跨零点 / 时区不同而出现两套分组文案。
+ *
+ * 标题只用日期，不写「今天 / 昨天」：这两个词指的是**读者**的那一天，而这里
+ * 能拿到的只有数据时间。曾经用 asOf 当「今天」的参照，结果昨天的事件在页面
+ * 上被标成「今天 · 12-12」—— 与其猜，不如只写真实日期，并用「最新」标出第一组。
  */
 export function groupNotifications(items: NotificationItem[], asOf: string | null | undefined): NotificationGroup[] {
   const refMs = asOf ? Date.parse(asOf) : Number.NaN;
   const refDay = Number.isNaN(refMs) ? "" : new Date(refMs).toISOString().slice(0, 10);
-  const yesterday = refDay ? shiftDay(refDay, -1) : "";
 
   const groups: NotificationGroup[] = [];
   const index = new Map<string, NotificationGroup>();
@@ -168,14 +165,10 @@ export function groupNotifications(items: NotificationItem[], asOf: string | nul
       const label =
         key === "unknown"
           ? "时间未知"
-          : refDay && key === refDay
-            ? `今天 · ${key.slice(5)}`
-            : refDay && key === yesterday
-              ? `昨天 · ${key.slice(5)}`
-              : refDay && key.slice(0, 4) !== refDay.slice(0, 4)
-                ? key
-                : key.slice(5);
-      group = { key, label, items: [] };
+          : refDay && key.slice(0, 4) !== refDay.slice(0, 4)
+            ? key
+            : key.slice(5);
+      group = { key, label, latest: groups.length === 0, items: [] };
       index.set(key, group);
       groups.push(group);
     }

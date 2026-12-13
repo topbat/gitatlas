@@ -77,7 +77,7 @@ export function TimelineTab({ env }: { env: TabEnvelope<unknown> }) {
                     {release.summary ??
                       release.detail ?? (
                         <span className="faint">
-                          摘要与原文都缺失：release 说明未生成（M3 提供人话摘要）。
+                          摘要与原文都缺失：release 说明尚未生成（摘要任务未运行）。
                         </span>
                       )}
                   </p>

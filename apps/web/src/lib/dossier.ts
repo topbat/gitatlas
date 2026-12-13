@@ -180,7 +180,7 @@ export function docsModeAvailability(docs: DocsData | null): DocsModeAvailabilit
     source: true,
     translated: hasTranslation,
     bilingual: hasTranslation,
-    reason: hasTranslation ? null : "中文翻译在 M3 提供",
+    reason: hasTranslation ? null : "该仓库暂无中文译文（翻译任务尚未运行）",
   };
 }
 

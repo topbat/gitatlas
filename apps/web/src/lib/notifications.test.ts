@@ -90,7 +90,7 @@ test("unreadCount / markAllRead：只改未读条目，读过的保留原 readAt
   assert.equal(markAllRead(allRead, readAt), allRead); // 无变化 → 原引用
 });
 
-test("groupNotifications：以 asOf 为「今天 / 昨天」参照，时间未知单独成组", () => {
+test("groupNotifications：只按真实日期分组，首组标 latest，时间未知单独成组", () => {
   const items = [
     item({ id: 1, occurredAt: "2026-12-13T09:30:00.000Z" }),
     item({ id: 2, occurredAt: "2026-12-12T23:00:00.000Z" }),
@@ -99,18 +99,23 @@ test("groupNotifications：以 asOf 为「今天 / 昨天」参照，时间未�
   ];
   const groups = groupNotifications(items, "2026-12-13T12:00:00.000Z");
   assert.deepEqual(
-    groups.map((group) => [group.key, group.label]),
+    groups.map((group) => [group.key, group.label, group.latest]),
     [
-      ["2026-12-13", "今天 · 12-13"],
-      ["2026-12-12", "昨天 · 12-12"],
-      ["2026-12-05", "12-05"],
-      ["unknown", "时间未知"],
+      ["2026-12-13", "12-13", true],
+      ["2026-12-12", "12-12", false],
+      ["2026-12-05", "12-05", false],
+      ["unknown", "时间未知", false],
     ],
   );
   assert.deepEqual(
     groups.map((group) => group.items.map((entry) => entry.id)),
     [[1], [2], [3], [4]],
   );
+});
+
+test("groupNotifications：跨年日期带年份，避免「12-05」歧义", () => {
+  const groups = groupNotifications([item({ id: 9, occurredAt: "2025-12-31T10:00:00.000Z" })], "2026-01-02T00:00:00.000Z");
+  assert.deepEqual(groups.map((group) => group.label), ["2025-12-31"]);
 });
 
 test("emptyStateCopy：没有订阅 → 提示去订阅，notes 原样保留", () => {

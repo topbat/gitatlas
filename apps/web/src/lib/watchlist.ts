@@ -195,3 +195,30 @@ export function isWatched(fullName: string): boolean {
   if (!isValidRepoName(fullName)) return false;
   return readWatchlist().some((e) => sameRepo(e.fullName, fullName));
 }
+
+/* --------------------------- 服务端订阅（best-effort） --------------------------- */
+
+/**
+ * `/notifications` 的通知是按服务端 `subscriptions` 投影出来的，只写本机就永远
+ * 收不到通知。这里做 best-effort 同步：失败不回滚本机状态，也不弹错 —— 关注按钮
+ * 的语义仍是「本机关注」，服务端订阅只决定通知。
+ *
+ * 请求串行化：快速「取消 → 关注」时两个请求可能乱序到达，串行才能保证最后一次
+ * 点击就是最终状态。
+ */
+let subscriptionQueue: Promise<unknown> = Promise.resolve();
+
+export function syncWatchSubscription(fullName: string, action: "subscribe" | "unsubscribe"): void {
+  if (typeof window === "undefined" || !isValidRepoName(fullName)) return;
+  subscriptionQueue = subscriptionQueue
+    .then(() =>
+      fetch("/api/subscriptions", {
+        method: action === "subscribe" ? "POST" : "DELETE",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ fullName }),
+        keepalive: true,
+      }),
+    )
+    .then(() => undefined)
+    .catch(() => undefined);
+}

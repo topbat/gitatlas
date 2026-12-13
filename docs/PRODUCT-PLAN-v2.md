@@ -546,6 +546,8 @@ sequenceDiagram
 > **M1 执行状态**：见 `M1-STATUS.md`（交付清单、接口表、验证记录、已知边界、M1 尾巴三项）。
 >
 > **M2 执行状态**：见 `M2-STATUS.md`（7 Tab 深读页、接口、四个采集 handler、`most_used` 接线、验证记录；analyzer TS 重写与沙箱验证留 M2.2）。
+>
+> **M2.2 + M3 执行状态**：见 `M3-STATUS.md`（analyzer TS 化与 parity 门禁、manifest-deps、翻译/验证落库、GitHub OAuth、站内通知、仓库问答；沙箱执行与邮件/RSS 留待后续）。
 
 ---
 

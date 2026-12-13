@@ -19,6 +19,7 @@ import {
   readWatchlist,
   removeWatch,
   sortByAddedDesc,
+  syncWatchSubscription,
   type WatchEntry,
 } from "@/lib/watchlist";
 
@@ -358,6 +359,7 @@ export function WatchList() {
 
   function handleRemove(fullName: string) {
     removeWatch(fullName);
+    syncWatchSubscription(fullName, "unsubscribe");
     toast(`已取消关注 ${fullName}`, "warn");
   }
 
@@ -467,14 +469,14 @@ export function WatchList() {
           取数时间 <span className="mono">{fmtClock(fetchedAt)}</span>（本机）
         </span>
         <span>· 逐个请求 /v1/repos/:owner/:repo，3s 超时，单个失败不影响其它行</span>
-        <span>· 订阅存在本机 localStorage（gitatlas.watch.v1），跨设备同步与通知投递在 M3</span>
+        <span>· 订阅存在本机 localStorage（gitatlas.watch.v1），并 best-effort 同步给服务端；跨设备同步待接入</span>
       </div>
 
       <div className="callout">
         <b>这里的数字不是承诺。</b>
         健康 / 可学来自评分台账，可信度来自榜单计算；详情端点暂时不返回可信度时显示「—」，不补造。
         7 日增量优先用后端字段，缺失时按 30 日 star 日序列推算并标注来源；序列跨不满 7 天就显示「—」。
-        通知投递要到 M3 才会有，本页不发任何通知。
+        通知在 /notifications 查看；本页不发任何通知。
       </div>
     </>
   );

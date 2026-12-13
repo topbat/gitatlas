@@ -124,7 +124,7 @@ test("docsModeAvailability：无译文时禁用译文/双语并给出 M3 说明"
   assert.equal(avail.source, true);
   assert.equal(avail.translated, false);
   assert.equal(avail.bilingual, false);
-  assert.equal(avail.reason, "中文翻译在 M3 提供");
+  assert.equal(avail.reason, "该仓库暂无中文译文（翻译任务尚未运行）");
 });
 
 test("docsModeAvailability：任意块有非空译文即启用；null 文档保持原文可用", () => {
@@ -141,7 +141,7 @@ test("docsModeAvailability：任意块有非空译文即启用；null 文档保�
   const empty = docsModeAvailability(null);
   assert.equal(empty.source, true);
   assert.equal(empty.translated, false);
-  assert.equal(empty.reason, "中文翻译在 M3 提供");
+  assert.equal(empty.reason, "该仓库暂无中文译文（翻译任务尚未运行）");
 });
 
 test("docsModeAvailability：空白译文不算翻译", () => {

@@ -193,7 +193,7 @@ export function NotificationsList({
       {groups.map((group) => (
         <section key={group.key} aria-label={group.label}>
           <h2 className="section-title" style={{ fontSize: 13, margin: "18px 0 2px" }}>
-            {group.label}
+            {group.latest ? `最新 · ${group.label}` : group.label}
           </h2>
           {group.items.map((item) => {
             const meta = NOTIFICATION_TYPE_META[item.type] ?? { label: item.type, cls: "badge badge-plain" };
