@@ -9,8 +9,12 @@
 </head>
 <body>
 <div class="proto-bar" id="protoBar">
-  🧩 <b>互动原型 v2</b> · 可点击浏览全部页面与交互 · 数据为演示样例（标注处除外） ·
-  确认后进入 M1 开发（全 Node.js 栈）
+  🧩 <b>互动原型 v2</b> · 可点击浏览全部页面与交互 · 数据为演示样例（标注处除外）
+  <span class="theme-switch" id="themeSwitch" role="group" aria-label="视觉方向">
+    <button data-theme="teal" class="on" onclick="setTheme('teal')">A 深空青</button>
+    <button data-theme="graphite" onclick="setTheme('graphite')">B 石墨紫</button>
+    <button data-theme="paper" onclick="setTheme('paper')">C 纸白蓝</button>
+  </span>
   <button class="proto-x" onclick="document.getElementById('protoBar').remove()" title="收起">✕</button>
 </div>
 
@@ -18,10 +22,10 @@
   <div class="wrap nav-inner">
     <a class="brand" href="#/">
       <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-        <rect x="2" y="2" width="28" height="28" rx="8" fill="rgba(45,212,191,.10)" stroke="#2DD4BF" stroke-width="1.2"/>
-        <path d="M9.5 10.5 16 7.5l6.5 3v11l-6.5 3-6.5-3z" fill="none" stroke="#2DD4BF" stroke-width="1.5"/>
-        <path d="M16 7.5v14M9.5 10.5l6.5 3 6.5-3" fill="none" stroke="#2DD4BF" stroke-width="1.1" opacity=".65"/>
-        <circle cx="16" cy="17" r="1.6" fill="#2DD4BF"/>
+        <rect x="2" y="2" width="28" height="28" rx="8" fill="color-mix(in srgb, var(--signal) 10%, transparent)" stroke="var(--signal)" stroke-width="1.2"/>
+        <path d="M9.5 10.5 16 7.5l6.5 3v11l-6.5 3-6.5-3z" fill="none" stroke="var(--signal)" stroke-width="1.5"/>
+        <path d="M16 7.5v14M9.5 10.5l6.5 3 6.5-3" fill="none" stroke="var(--signal)" stroke-width="1.1" opacity=".65"/>
+        <circle cx="16" cy="17" r="1.6" fill="var(--signal)"/>
       </svg>
       <span>GitAtlas</span><span class="zh">码图志</span>
     </a>

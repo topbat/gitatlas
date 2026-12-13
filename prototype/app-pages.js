@@ -241,9 +241,9 @@ function renderAdmin(){
   <div class="grid g2" style="margin-top:16px">
     <div class="card"><h3>配额水位 · 24h</h3>
       <svg viewBox="0 0 420 130" style="width:100%;height:130px">
-        ${quota.map((v,i)=>`<rect x="${10+i*16.8}" y="${110-v}" width="11" height="${v}" rx="2" fill="${v>85?"var(--amber)":v>70?"var(--signal)":"rgba(45,212,191,.45)"}"/>`).join("")}
-        <text x="10" y="126" fill="#64748B" font-size="9">00:00</text><text x="380" y="126" fill="#64748B" font-size="9">23:00</text>
-        <text x="10" y="12" fill="#64748B" font-size="9">100%</text>
+        ${quota.map((v,i)=>`<rect x="${10+i*16.8}" y="${110-v}" width="11" height="${v}" rx="2" fill="${v>85?"var(--amber)":v>70?"var(--signal)":"color-mix(in srgb, var(--signal) 45%, transparent)"}"/>`).join("")}
+        <text x="10" y="126" fill="var(--faint)" font-size="9">00:00</text><text x="380" y="126" fill="var(--faint)" font-size="9">23:00</text>
+        <text x="10" y="12" fill="var(--faint)" font-size="9">100%</text>
       </svg>
       <div class="tiny faint">超过 85% 自动降级只跑 P0/P1；remaining &lt; 20% 熔断按需 AI 任务。</div>
     </div>
@@ -316,6 +316,16 @@ function initSearch(){
   });
   document.addEventListener("click", e => { const box = $("#searchBox"); if (box && !box.contains(e.target)) drop.hidden = true; });
 }
+
+/* ================= 视觉方向切换 ================= */
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) meta.content = t === "paper" ? "light" : "dark";
+  $$("#themeSwitch button").forEach(b => b.classList.toggle("on", b.dataset.theme === t));
+}
+function setTheme(t){ store.set("theme", t); applyTheme(t); toast("视觉方向：" + ({ teal: "A 深空青", graphite: "B 石墨紫", paper: "C 纸白蓝" }[t] || t)); }
+applyTheme(store.get("theme", "teal"));
 
 initSearch();
 window.addEventListener("hashchange", route);
