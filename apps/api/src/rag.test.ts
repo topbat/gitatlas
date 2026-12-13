@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import { buildServer } from "./server.js";
 import { seed } from "./seed.js";
-import { createTestDb, chunks } from "@gitatlas/db";
+import { createTestDb, chunks, citationChecks } from "@gitatlas/db";
 import type { Db } from "@gitatlas/db";
 import type { GatewayClient } from "@gitatlas/rag-worker";
 
@@ -52,6 +52,22 @@ describe("POST /v1/repos/:id/ask", () => {
     expect(body.degraded).toBe(false);
     expect(body.confidence).toBeGreaterThan(0);
     expect(body.citations[0].path).toBe("vllm/v1/core/scheduler.py");
+    expect(body.citations[0].quote).toBeNull();
+    expect(typeof body.queryId).toBe("string");
+    expect(body.citationStats).toEqual({ total: 1, ok: 1, degraded: 0, invalid: 0 });
+
+    // 台账：每条引用一行，artifactKind=answer，artifactId=queryId
+    const ledger = await db
+      .select()
+      .from(citationChecks)
+      .where(eq(citationChecks.artifactId, body.queryId));
+    expect(ledger).toHaveLength(1);
+    expect(ledger[0]).toMatchObject({
+      artifactKind: "answer",
+      path: "vllm/v1/core/scheduler.py",
+      verdict: "ok",
+    });
+    expect(ledger[0]!.startLine).toBeGreaterThan(0);
 
     // 惰性建索引：3 个内置演示文件各产 1 个 chunk
     expect(await chunkCount(db, codexId)).toBe(3);
@@ -82,6 +98,50 @@ describe("POST /v1/repos/:id/ask", () => {
     expect(body.degraded).toBe(true);
     expect(body.citations).toEqual([]);
     expect(body.confidence).toBe(0);
+    expect(body.citationStats).toEqual({ total: 0, ok: 0, degraded: 0, invalid: 0 });
+    expect(typeof body.queryId).toBe("string");
+    expect(body.attempts).toBeGreaterThan(0);
+    // 降级回答没有引用 → 不写台账（不伪造“已验证”行）
+    const ledger = await db
+      .select()
+      .from(citationChecks)
+      .where(eq(citationChecks.artifactId, body.queryId));
+    expect(ledger).toHaveLength(0);
+  });
+
+  it("records a degraded verdict when the model's line range drifts", async () => {
+    const { db } = await createTestDb();
+    await seed(db);
+    const drifting: GatewayClient = async () => ({
+      content: JSON.stringify({
+        answer: "调度器入口在 scheduler.py。",
+        citations: [{ path: "vllm/v1/core/scheduler.py", lines: [900, 950] }],
+        confidence: 0.5,
+      }),
+      model: "deepseek-flash",
+      usage: { costUsd: 0.001 },
+    });
+    const app = await buildServer({ db, gatewayClient: drifting });
+    const list = await app.inject({ method: "GET", url: "/v1/rankings?limit=10" });
+    const codexId = (list.json().items as Array<{ fullName: string; repoId: number }>)
+      .find((r) => r.fullName === "openai/codex")!.repoId;
+
+    const res = await app.inject({
+      method: "POST",
+      url: `/v1/repos/${codexId}/ask`,
+      payload: { question: "调度器入口在哪？" },
+    });
+    const body = res.json();
+    expect(body.degraded).toBe(true);
+    expect(body.citationStats).toEqual({ total: 1, ok: 0, degraded: 1, invalid: 0 });
+    const ledger = await db
+      .select()
+      .from(citationChecks)
+      .where(eq(citationChecks.artifactId, body.queryId));
+    expect(ledger).toHaveLength(1);
+    expect(ledger[0]!.verdict).toBe("degraded");
+    // 行号已收窄到检索到的 chunk，不是模型给的 900–950
+    expect(ledger[0]!.startLine).toBeLessThan(900);
   });
 
   it("400 on empty question / 404 on unknown repo", async () => {
