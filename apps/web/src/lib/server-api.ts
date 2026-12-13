@@ -11,6 +11,8 @@
  * fetch 使用 cache: "no-store" + 页面 force-dynamic，next build 不会访问后端。
  */
 import { demoMovers, demoRanking, DEMO_META } from "./demo-rankings";
+import type { DeepDiveTab, TabEnvelope } from "@gitatlas/shared";
+import { asRecord, normalizeEnvelope, normalizeRepoHeader, type RepoHeader } from "./dossier";
 import {
   normalizeRankingResponse,
   sortByRankScore,
@@ -188,4 +190,85 @@ export async function getHomeMeta(): Promise<{
         asOf: meta.data.asOf,
       };
   return { data, demo, freshnessLive: freshness.live };
+}
+
+/* ------------------------------ 深读页（M2） ------------------------------ */
+
+/**
+ * 深读页的取数**不做 demo 回落**：
+ * 契约要求「接口未连接 / 仓库未收录」明确告知用户，而不是拿内置样例冒充真实仓库。
+ * 因此这里把失败原因分型返回，由页面渲染对应的错误卡。
+ */
+export type DossierFailure = "unreachable" | "not-found" | "http-error" | "bad-shape";
+
+export type DossierResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; reason: DossierFailure; status: number | null };
+
+type JsonOutcome =
+  | { kind: "ok"; body: unknown }
+  | { kind: "http"; status: number }
+  | { kind: "bad-json" }
+  | { kind: "network" };
+
+async function requestJson(path: string, timeoutMs = TIMEOUT_MS): Promise<JsonOutcome> {
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) return { kind: "http", status: res.status };
+    const text = await res.text();
+    try {
+      return { kind: "ok", body: JSON.parse(text) as unknown };
+    } catch {
+      return { kind: "bad-json" };
+    }
+  } catch {
+    return { kind: "network" };
+  }
+}
+
+function failureFrom(outcome: Exclude<JsonOutcome, { kind: "ok" }>): {
+  ok: false;
+  reason: DossierFailure;
+  status: number | null;
+} {
+  if (outcome.kind === "network") return { ok: false, reason: "unreachable", status: null };
+  if (outcome.kind === "bad-json") return { ok: false, reason: "bad-shape", status: 200 };
+  return {
+    ok: false,
+    reason: outcome.status === 404 ? "not-found" : "http-error",
+    status: outcome.status,
+  };
+}
+
+function repoPath(owner: string, repo: string): string {
+  return `/v1/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+}
+
+/** GET /v1/repos/:owner/:repo：页头一次取数（缺失字段保持 null） */
+export async function getRepoHeader(
+  owner: string,
+  repo: string,
+): Promise<DossierResult<RepoHeader>> {
+  const outcome = await requestJson(repoPath(owner, repo));
+  if (outcome.kind !== "ok") return failureFrom(outcome);
+  const header = normalizeRepoHeader(outcome.body, owner, repo);
+  return header
+    ? { ok: true, data: header }
+    : { ok: false, reason: "bad-shape", status: 200 };
+}
+
+/** GET /v1/repos/:owner/:repo/tabs/:tab：单个 Tab 的 envelope（state/notes 原样透出） */
+export async function getTabEnvelope<T = unknown>(
+  owner: string,
+  repo: string,
+  tab: DeepDiveTab,
+): Promise<DossierResult<TabEnvelope<T>>> {
+  const outcome = await requestJson(`${repoPath(owner, repo)}/tabs/${tab}`);
+  if (outcome.kind !== "ok") return failureFrom(outcome);
+  if (!asRecord(outcome.body)) return { ok: false, reason: "bad-shape", status: 200 };
+  return { ok: true, data: normalizeEnvelope<T>(outcome.body, tab) };
 }
