@@ -36,6 +36,13 @@
       "when": 1797121634783,
       "tag": "0004_aberrant_scarlet_witch",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797127481886,
+      "tag": "0005_hot_tyrannus",
+      "breakpoints": true
     }
   ]
 }

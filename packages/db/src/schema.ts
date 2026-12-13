@@ -527,3 +527,209 @@ export const repoEvents = pgTable(
     index("repo_events_type_idx").on(t.type, t.createdAt),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// M2 深读页数据（docs/PRODUCT-PLAN-v2.md §10.4–10.5）
+//
+// 原则：每张表只存「采集/规则/AI 真实产出」。取不到就是没有行，
+// 读取层返回 null 并由页面显示「—」，不用默认值补 0。
+// ---------------------------------------------------------------------------
+
+/** 依赖清单（manifest 解析结果，生态 Tab 主数据） */
+export const repoDeps = pgTable(
+  "repo_deps",
+  {
+    id: serial("id").primaryKey(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    ecosystem: text("ecosystem").notNull(),
+    name: text("name").notNull(),
+    versionReq: text("version_req"),
+    depKind: text("dep_kind").$type<"prod" | "dev" | "optional">().notNull().default("prod"),
+    resolvedVersion: text("resolved_version"),
+    /** null = 未检测（不是「不过时」） */
+    outdated: boolean("outdated"),
+    /** 与公告区间求交的结果由查询层算，这里只存原始解析时间 */
+    parsedAt: timestamp("parsed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("repo_deps_uq").on(t.repoId, t.ecosystem, t.name, t.depKind),
+    index("repo_deps_repo_kind_idx").on(t.repoId, t.depKind),
+    index("repo_deps_eco_name_idx").on(t.ecosystem, t.name),
+  ],
+);
+
+/** 被依赖数（第三方源；无官方 API，必须带来源与许可说明） */
+export const dependentsCount = pgTable(
+  "dependents_count",
+  {
+    id: serial("id").primaryKey(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    source: text("source").notNull(),
+    count: integer("count").notNull(),
+    /** 如「数据来自 ecosyste.ms（CC BY-SA 4.0）」 */
+    licenseNote: text("license_note").notNull().default(""),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("dependents_count_uq").on(t.repoId, t.source)],
+);
+
+/** 包下载量（npm / PyPI / crates.io）；most_used 榜的代理指标之一 */
+export const packageMetrics = pgTable(
+  "package_metrics",
+  {
+    id: serial("id").primaryKey(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    ecosystem: text("ecosystem").notNull(),
+    packageName: text("package_name").notNull(),
+    /** 最近 30 天下载量；源只给月/周口径时由采集层换算并记录 source */
+    downloads30d: integer("downloads_30d"),
+    source: text("source").notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+    raw: jsonb("raw"),
+  },
+  (t) => [
+    uniqueIndex("package_metrics_uq").on(t.repoId, t.ecosystem, t.packageName),
+    index("package_metrics_downloads_idx").on(t.downloads30d),
+  ],
+);
+
+/** 安全公告（GHSA / CVE），按「生态 + 包名」索引，供依赖健康求交 */
+export const advisories = pgTable(
+  "advisories",
+  {
+    /** GHSA-xxxx / CVE-xxxx */
+    id: text("id").primaryKey(),
+    ecosystem: text("ecosystem").notNull(),
+    packageName: text("package_name").notNull(),
+    severity: text("severity").$type<"critical" | "high" | "moderate" | "low" | "unknown">().notNull().default("unknown"),
+    affectedRanges: jsonb("affected_ranges").$type<string[]>().notNull().default([]),
+    fixedVersions: jsonb("fixed_versions").$type<string[]>().notNull().default([]),
+    summary: text("summary").notNull().default(""),
+    url: text("url"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("advisories_eco_pkg_idx").on(t.ecosystem, t.packageName),
+    index("advisories_published_idx").on(t.publishedAt),
+  ],
+);
+
+/** 仓库 ↔ 公告关联：affected 是「版本区间求交」的结果，不是简单命中 */
+export const repoAdvisories = pgTable(
+  "repo_advisories",
+  {
+    id: serial("id").primaryKey(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    advisoryId: text("advisory_id").notNull().references(() => advisories.id, { onDelete: "cascade" }),
+    affected: boolean("affected").notNull().default(false),
+    patchedIn: text("patched_in"),
+    status: text("status").$type<"affected" | "patched" | "unknown">().notNull().default("unknown"),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("repo_advisories_uq").on(t.repoId, t.advisoryId)],
+);
+
+/** 贡献者（总数 / bus factor 的原始表） */
+export const contributors = pgTable(
+  "contributors",
+  {
+    id: serial("id").primaryKey(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    login: text("login").notNull(),
+    avatarUrl: text("avatar_url"),
+    commits: integer("commits").notNull().default(0),
+    firstCommitAt: timestamp("first_commit_at", { withTimezone: true }),
+    lastCommitAt: timestamp("last_commit_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("contributors_uq").on(t.repoId, t.login)],
+);
+
+/** 贡献者聚合（按周窗口；bus factor 口径见 METRICS §5） */
+export const contributorStats = pgTable(
+  "contributor_stats",
+  {
+    id: serial("id").primaryKey(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    windowStart: date("window_start").notNull(),
+    totalContributors: integer("total_contributors"),
+    commits90d: integer("commits_90d"),
+    active90d: integer("active_90d"),
+    /** 单人项目 = 1；数据不足为 null */
+    busFactor: real("bus_factor"),
+    top1Share: real("top1_share"),
+    prMergeMedianH: real("pr_merge_median_h"),
+    firstResponseMedianH: real("first_response_median_h"),
+    computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("contributor_stats_uq").on(t.repoId, t.windowStart)],
+);
+
+/** 运行方案（ARCHITECTURE §8.10 schema 落点） */
+export const runbooks = pgTable(
+  "runbooks",
+  {
+    id: serial("id").primaryKey(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    commitSha: text("commit_sha").notNull(),
+    rating: text("rating").$type<"A" | "B" | "C" | "D">(),
+    failReasons: jsonb("fail_reasons").$type<string[]>().notNull().default([]),
+    /** [{ order, title, cmd, note, evidence }] */
+    steps: jsonb("steps").notNull().default([]),
+    env: jsonb("env").notNull().default([]),
+    externalServices: jsonb("external_services").notNull().default([]),
+    verifyCmd: text("verify_cmd"),
+    /** [{ path, line, note }] */
+    evidence: jsonb("evidence").notNull().default([]),
+    confidence: real("confidence"),
+    pipelineVersion: text("pipeline_version").notNull().default("run/v1"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("runbooks_uq").on(t.repoId, t.commitSha, t.pipelineVersion)],
+);
+
+/** release 人话摘要 / breaking 详情（时间轴 Tab；LLM 失败不影响规则层 results） */
+export const releaseSummaries = pgTable(
+  "release_summaries",
+  {
+    id: serial("id").primaryKey(),
+    releaseId: integer("release_id").notNull().references(() => releases.id, { onDelete: "cascade" }),
+    summary1l: text("summary_1l"),
+    highlights: jsonb("highlights").$type<string[]>().notNull().default([]),
+    breakingDetails: jsonb("breaking_details"),
+    perfNumbers: jsonb("perf_numbers"),
+    model: text("model"),
+    costUsd: real("cost_usd").notNull().default(0),
+    status: text("status").$type<"final" | "partial">().notNull().default("partial"),
+    pipelineVersion: text("pipeline_version").notNull().default("release/v1"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("release_summaries_uq").on(t.releaseId, t.pipelineVersion)],
+);
+
+/**
+ * 静态分析产物（模块划分 / 调用链 / 关键文件 / 技术栈 / AI 定位）。
+ *
+ * 为什么不给每种产物建一张表：它们都是「某次 commit 上的一份 JSON」，
+ * 生命周期一致（analyze 完成即整体替换），拆表只会增加 join 与迁移噪音。
+ * kind 是开放集合，新增产物不需要迁移；读取层按 kind 取最新版本。
+ */
+export const analysisArtifacts = pgTable(
+  "analysis_artifacts",
+  {
+    id: serial("id").primaryKey(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    commitSha: text("commit_sha").notNull(),
+    kind: text("kind").$type<
+      "summary" | "positioning" | "tech_stack" | "modules" | "flow" | "key_files"
+    >().notNull(),
+    payload: jsonb("payload").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("analysis_artifacts_uq").on(t.repoId, t.commitSha, t.kind, t.version),
+    index("analysis_artifacts_repo_kind_idx").on(t.repoId, t.kind, t.version),
+  ],
+);
+
