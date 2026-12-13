@@ -6,6 +6,7 @@ import type { OverviewData, Positioning, ScoreView, TechStackItem, TabEnvelope }
 
 import { asArray, fmtMaybeInt, fmtMaybePct, fmtMaybeTime, shortSha } from "@/lib/dossier";
 
+import { AskPanel } from "./ask-panel";
 import { ScorePanel } from "./score-panel";
 
 const KIND_LABEL: Record<string, string> = {
@@ -19,9 +20,11 @@ const KIND_LABEL: Record<string, string> = {
 export function OverviewTab({
   env,
   description,
+  fullName,
 }: {
   env: TabEnvelope<unknown>;
   description: string | null;
+  fullName: string;
 }) {
   const data = (env.data ?? null) as Partial<OverviewData> | null;
   const summary = data?.summary ?? null;
@@ -179,6 +182,11 @@ export function OverviewTab({
             emptyHint="可学习性评分尚未计算（scores.learn 缺失）。7 维加权口径见方法论。"
           />
         </div>
+      </div>
+
+      {/* M3：仓库问答放在概览底部；未登录也可用，答案带 AI 标注与引用 */}
+      <div style={{ marginTop: 14 }}>
+        <AskPanel repoFullName={fullName} />
       </div>
     </>
   );

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test src/lib/format.test.ts src/lib/ranking.test.ts src/lib/watchlist.test.ts src/lib/watch-metrics.test.ts src/lib/dossier.test.ts"
+    "test": "node --import tsx --test src/lib/format.test.ts src/lib/ranking.test.ts src/lib/watchlist.test.ts src/lib/watch-metrics.test.ts src/lib/dossier.test.ts src/lib/notifications.test.ts src/lib/ask.test.ts"
   },
   "dependencies": {
     "@gitatlas/shared": "workspace:^",

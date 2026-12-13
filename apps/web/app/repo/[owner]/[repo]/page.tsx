@@ -61,14 +61,16 @@ function TabContent({
   tab,
   env,
   description,
+  fullName,
 }: {
   tab: (typeof DEEP_DIVE_TABS)[number];
   env: TabEnvelope<unknown>;
   description: string | null;
+  fullName: string;
 }) {
   switch (tab) {
     case "overview":
-      return <OverviewTab env={env} description={description} />;
+      return <OverviewTab env={env} description={description} fullName={fullName} />;
     case "arch":
       return <ArchTab env={env} />;
     case "run":
@@ -221,7 +223,7 @@ export default async function RepoDeepDivePage({ params, searchParams }: PagePro
         <>
           <EnvelopeNotes env={tabResult.data} />
           <div style={{ marginTop: tabResult.data.notes.length > 0 ? 12 : 0 }}>
-            <TabContent tab={tab} env={tabResult.data} description={header.description} />
+            <TabContent tab={tab} env={tabResult.data} description={header.description} fullName={header.fullName} />
           </div>
         </>
       )}
@@ -231,7 +233,7 @@ export default async function RepoDeepDivePage({ params, searchParams }: PagePro
           页头数据截至 <span className="mono">{fmtMaybeTime(header.asOf)}</span>
         </span>
         <span>· 所有缺失字段显示「—」，不补 0</span>
-        <span>· 问答与翻译在 M3 提供</span>
+        <span>· 问答入口在概览 Tab 底部（答案标注 AI 生成，引用可点开核对）</span>
       </p>
     </div>
   );

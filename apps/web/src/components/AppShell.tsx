@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, type ReactNode } from "react";
+import { AuthMenu } from "./auth-menu";
 import { SiteSearch } from "./site-search";
 import { Toaster } from "./ui";
 
@@ -19,6 +20,7 @@ const NAV: NavItem[] = [
   { href: "/trending/trending_d7", label: "趋势", match: "/trending" },
   { href: "/compare", label: "对比", match: "/compare" },
   { href: "/watch", label: "关注", match: "/watch" },
+  { href: "/notifications", label: "通知", match: "/notifications" },
   { href: "/methodology", label: "方法论", match: "/methodology" },
   { href: "/collect", label: "采集看板", match: "/collect" },
 ];
@@ -90,11 +92,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           <nav className="topnav" aria-label="主导航">
             {navLinks}
           </nav>
+          <AuthMenu />
           {/* 移动端汉堡：details/summary，无 JS 也能展开 */}
           <details className="burger" ref={burgerRef}>
             <summary aria-label="打开菜单">☰</summary>
             <div className="burger-panel">
               <SiteSearch id="global-search-mobile" />
+              <AuthMenu mobile />
               <nav className="burger-nav" aria-label="移动端导航">
                 {navLinks}
               </nav>
