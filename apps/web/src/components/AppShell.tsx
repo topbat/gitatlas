@@ -20,7 +20,7 @@ const NAV: NavItem[] = [
   { href: "/compare", label: "对比", match: "/compare" },
   { label: "关注", pending: "关注与通知将在 M2 提供" },
   { href: "/methodology", label: "方法论", match: "/methodology" },
-  { href: "/ops", label: "采集看板", match: "/ops" },
+  { href: "/collect", label: "采集看板", match: "/collect" },
 ];
 
 function Logo() {
