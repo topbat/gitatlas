@@ -755,15 +755,19 @@ async function loadDocBlocks(
   const translatedCount = blocks.filter((b) => b.translated !== null).length;
   const translatedRatio = translationRows.length > 0 && blocks.length > 0 ? translatedCount / blocks.length : null;
 
-  notes.push("中文对照尚未生成：translations 无行，translated 一律 null，等 M3 翻译流水线接入");
-  notes.push(`按块切分（${blocks.length} 块），译文按 blockHash 复用，所以原文变更只会重翻变化的块`);
+  if (translatedCount === 0) {
+    notes.push("中文对照尚未生成：translations 没有该 commit 的译文，translated 一律 null；翻译任务运行后按 blockHash 补上");
+  } else {
+    notes.push(`中文对照 ${translatedCount}/${blocks.length} 块（按 blockHash 复用，原文变更只重翻变化的块）`);
+  }
+  notes.push(`按块切分（${blocks.length} 块），代码块不参与翻译，译文不对原文做任何改写`);
 
   const data: DocsData = {
     path,
     commitSha: latest.commitSha,
     blocks,
     translatedRatio,
-    note: "原文按标题块切分；中文翻译在 M3 提供（translator + 术语库按 blockHash 增量生成），当前只有原文。",
+    note: "原文按标题块切分；译文由翻译任务按 blockHash 增量生成，缺译文的块只显示原文，不做占位翻译。",
   };
 
   const state: TabState =

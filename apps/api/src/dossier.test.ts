@@ -186,9 +186,11 @@ describe("seed 后的 vllm：7 个 Tab 都能回答自己的问题", () => {
     expect(body.data.blocks.every((b: { translated: string | null }) => b.translated === null)).toBe(true);
     expect(body.data.blocks.every((b: { translationStatus: string }) => b.translationStatus === "none")).toBe(true);
     expect(body.data.translatedRatio).toBeNull();
-    // 前端会原样展示这句话，必须点明 M3
-    expect(body.data.note).toContain("中文翻译在 M3 提供");
-    expect(body.notes.join(" ")).toContain("M3");
+    // 前端会原样展示这两句：不能声称「翻译在 M3 提供」，也不能暗示有译文
+    expect(body.data.note).toContain("缺译文的块只显示原文");
+    expect(body.data.note).not.toContain("M3");
+    expect(body.notes.join(" ")).toContain("translations 没有该 commit 的译文");
+    expect(body.notes.join(" ")).not.toContain("M3");
     expect(body.data.blocks[0].sourceText.length).toBeGreaterThan(40);
   });
 

@@ -857,7 +857,7 @@ export async function seedDossierDemo(db: Db, idBySlug: Map<string, number>) {
       .onConflictDoNothing();
   }
 
-  /* ---- README 文档块（5–6 块；译文留到 M3） ---- */
+  /* ---- README 文档块（5–6 块；译文由翻译任务生成，种子只写原文） ---- */
   if (vllmId && vllmSha) {
     const blocks: Array<{ heading: string; sourceText: string }> = [
       {
