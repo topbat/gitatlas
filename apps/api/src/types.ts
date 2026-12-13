@@ -3,7 +3,7 @@ import type { Db } from "@gitatlas/db";
 import type { Embedder, GatewayClient } from "@gitatlas/rag-worker";
 import type { Runbook, VerificationResult } from "@gitatlas/runbook-worker/dist/schema.js";
 import { ANONYMOUS_USER_ID } from "@gitatlas/shared";
-import type { AuthService } from "./auth-service.js";
+import { headerUserId, type AuthService } from "./auth-service.js";
 
 /** runbook 验证结果的内存暂存（MVP 无 runbook_verifications 表，重启即失） */
 export type RunbookEntry = {
@@ -36,9 +36,7 @@ export async function userIdOf(
   auth?: AuthService,
 ): Promise<string> {
   if (auth) return auth.resolveUserId(req);
-  const raw = req.headers["x-user-id"];
-  const h = Array.isArray(raw) ? raw[0] : raw;
-  return typeof h === "string" && h.trim().length > 0 ? h.trim() : ANONYMOUS_USER_ID;
+  return headerUserId(req) ?? ANONYMOUS_USER_ID;
 }
 
 /** /repos/:id/... 的 id 解析；非法返回 null */

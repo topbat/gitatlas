@@ -66,11 +66,14 @@ export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
+/** M1 兼容 header 的合法形状：避免把任意字符串当成 userId 写入数据归属 */
+const USER_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
 export function headerUserId(req: HeadersLike): string | null {
   const raw = req.headers["x-user-id"];
   const value = Array.isArray(raw) ? raw[0] : raw;
   const trimmed = value?.trim();
-  return trimmed ? trimmed : null;
+  return trimmed && USER_ID_PATTERN.test(trimmed) ? trimmed : null;
 }
 
 /** 常量时间比较，避免 state 校验被计时侧信道（长度不同直接 false） */
@@ -222,11 +225,15 @@ export class AuthService {
 
   /**
    * 数据归属 userId：会话 cookie 优先，其次 x-user-id，最后 anonymous。
-   * 注意顺序：已登录用户不能被一个 header 冒充成别人。
+   *
+   * 安全边界：x-user-id 只是 M1/demo 兼容。OAuth 一旦启用，任何无有效会话的
+   * 请求一律是 anonymous，header 直接忽略——否则匿名调用者可以伪造 GitHub
+   * 数字 id 读写别人的通知/收藏（身份穿越）。
    */
   async resolveUserId(req: HeadersLike): Promise<string> {
     const user = await this.resolveSessionUser(req);
     if (user) return user.id;
+    if (this.isAuthEnabled()) return ANONYMOUS_USER_ID;
     return headerUserId(req) ?? ANONYMOUS_USER_ID;
   }
 

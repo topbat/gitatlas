@@ -230,6 +230,41 @@ describe("auth: session + identity resolution", () => {
     expect(mine.json().items).toHaveLength(1);
   });
 
+  it("ignores x-user-id entirely when OAuth is enabled (no identity traversal)", async () => {
+    const db = await testDb();
+    await db.insert(users).values({ id: "42", login: "victim" });
+    const app = await buildServer({ db, oauthProvider: fakeProvider().provider });
+
+    // 伪造一个真实存在的 GitHub 数字 id，但没有会话 cookie
+    const res = await app.inject({
+      method: "GET",
+      url: "/v1/me/subscriptions",
+      headers: { "x-user-id": "42" },
+    });
+    expect(res.json()).toEqual({ userId: "anonymous", items: [] });
+  });
+
+  it("validates x-user-id shape when OAuth is disabled", async () => {
+    const db = await testDb();
+    const app = await buildServer({ db, oauthProvider: null });
+
+    const legal = await app.inject({
+      method: "GET",
+      url: "/v1/me/subscriptions",
+      headers: { "x-user-id": "M1_user-01" },
+    });
+    expect(legal.json().userId).toBe("M1_user-01");
+
+    for (const bad of ["bad id", "../42", "a".repeat(65), "用户"]) {
+      const res = await app.inject({
+        method: "GET",
+        url: "/v1/me/subscriptions",
+        headers: { "x-user-id": bad },
+      });
+      expect(res.json().userId).toBe("anonymous");
+    }
+  });
+
   it("valid session cookie wins over x-user-id (identity cannot be spoofed)", async () => {
     const db = await testDb();
     const fake = fakeProvider();

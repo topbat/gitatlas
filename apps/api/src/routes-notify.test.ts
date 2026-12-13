@@ -204,6 +204,27 @@ describe("POST /v1/me/notifications/read", () => {
     expect(res.json()).toEqual({ ok: true, updated: 0, unread: 0 });
   });
 
+  it("all only affects the current userId, never another user's inbox", async () => {
+    const { db } = await createTestDb();
+    await seed(db);
+    const app = await buildServer({ db, oauthProvider: null });
+    const before = await app.inject({ method: "GET", url: "/v1/me/notifications" });
+    const unreadBefore = before.json().unread as number;
+    expect(unreadBefore).toBeGreaterThan(0);
+
+    const other = await app.inject({
+      method: "POST",
+      url: "/v1/me/notifications/read",
+      headers: { "x-user-id": "other-user" },
+      payload: { all: true },
+    });
+    expect(other.json()).toEqual({ ok: true, updated: 0, unread: 0 });
+
+    const after = await app.inject({ method: "GET", url: "/v1/me/notifications" });
+    expect(after.json().unread).toBe(unreadBefore);
+    expect(after.json().items.every((n: { readAt: string | null }) => n.readAt === null)).toBe(true);
+  });
+
   it("400 when neither ids nor all is provided", async () => {
     const { db } = await createTestDb();
     const app = await buildServer({ db, oauthProvider: null });
