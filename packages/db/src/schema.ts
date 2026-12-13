@@ -721,7 +721,7 @@ export const analysisArtifacts = pgTable(
     repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
     commitSha: text("commit_sha").notNull(),
     kind: text("kind").$type<
-      "summary" | "positioning" | "tech_stack" | "modules" | "flow" | "key_files"
+      "summary" | "positioning" | "tech_stack" | "modules" | "flow" | "key_files" | "cycles" | "metrics"
     >().notNull(),
     payload: jsonb("payload").notNull(),
     version: integer("version").notNull().default(1),
@@ -730,6 +730,80 @@ export const analysisArtifacts = pgTable(
   (t) => [
     uniqueIndex("analysis_artifacts_uq").on(t.repoId, t.commitSha, t.kind, t.version),
     index("analysis_artifacts_repo_kind_idx").on(t.repoId, t.kind, t.version),
+  ],
+);
+
+// ---------------------------------------------------------------------------
+// M3：账号、会话与站内通知（docs/PRODUCT-PLAN-v2.md §13-2 / §13-3）
+// ---------------------------------------------------------------------------
+
+/**
+ * GitHub OAuth 账号。
+ *
+ * `id` 用 provider 的稳定数字 id（换用户名不换身份）；`login` 只做展示与
+ * 登录后回填，不作为主键。匿名期间的 userId（`anonymous`）不会自动迁移，
+ * 登录时由 API 选择性合并（见 routes-auth.ts）。
+ */
+export const users = pgTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    login: text("login").notNull(),
+    name: text("name"),
+    avatarUrl: text("avatar_url"),
+    email: text("email"),
+    provider: text("provider").$type<"github">().notNull().default("github"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("users_login_uq").on(t.login)],
+);
+
+/**
+ * 会话：只存 token 的 sha256，不存明文。
+ * 过期由查询条件判定；同一浏览器多设备并存，登录不清旧会话。
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    userAgent: text("user_agent"),
+  },
+  (t) => [
+    index("sessions_user_idx").on(t.userId),
+    index("sessions_expiry_idx").on(t.expiresAt),
+  ],
+);
+
+/**
+ * 站内通知：`repo_events` 对某个订阅者的投影。
+ *
+ * `(userId, eventId)` 唯一 —— 重复扇出不会给同一个人发两条；`readAt` 为 null
+ * 即未读。事件表是事实来源，通知表只记录投递结果，删通知不影响事件。
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    eventId: integer("event_id").notNull().references(() => repoEvents.id, { onDelete: "cascade" }),
+    type: text("type").$type<"release" | "advisory" | "star" | "archive" | "commit">().notNull(),
+    channel: text("channel").notNull().default("web"),
+    title: text("title").notNull(),
+    body: text("body"),
+    url: text("url"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("notifications_user_event_uq").on(t.userId, t.eventId),
+    index("notifications_user_created_idx").on(t.userId, t.createdAt),
+    index("notifications_user_read_idx").on(t.userId, t.readAt),
   ],
 );
 

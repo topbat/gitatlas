@@ -43,6 +43,13 @@
       "when": 1797127481886,
       "tag": "0005_hot_tyrannus",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797131366491,
+      "tag": "0006_familiar_echo",
+      "breakpoints": true
     }
   ]
 }
