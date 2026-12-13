@@ -5,8 +5,10 @@
 import { createHash } from "node:crypto";
 import { createTestDb, repos, terms, diagramIr, deepDiveReports, deepDiveChapters, chunks, skills, collections, notes, metricsDaily, repoScores, releases } from "@gitatlas/db";
 import type { Db } from "@gitatlas/db";
+import { and, eq } from "drizzle-orm";
 import { buildIndex } from "@gitatlas/rag-worker";
 import { DEMO_FILES } from "./demo-files.js";
+import { seedDossierDemo } from "./seed-dossier.js";
 
 const DEMO_REPOS = [
   { githubId: 1, fullName: "vllm-project/vllm", description: "高吞吐 LLM 推理与服务引擎：PagedAttention + 连续批处理", openIssues: 1180, primaryLanguage: "Python", stars: 98700, forks: 13000, tier: "A" as const, licenseSpdx: "Apache-2.0", topics: ["llm", "inference"], headSha: "a1b2c3d4e5f60718", confidence: 0.93, healthScore: 95, learnScore: 87, categories: ["llm", "infra"], githubCreatedAt: new Date("2023-02-09T00:00:00Z") },
@@ -155,9 +157,10 @@ async function seedRankingFacts(db: Db, idBySlug: Map<string, number>) {
 
 export async function seed(db: Db) {
   const idBySlug = new Map<string, number>();
-  for (const r of DEMO_REPOS) {
-    const [row] = await db.insert(repos).values(r).onConflictDoNothing().returning();
-    if (row) idBySlug.set(r.fullName, row.id);
+  // 幂等：先插入（已存在则跳过），再统一读回 id——重复 seed 时 returning() 是空的
+  await db.insert(repos).values(DEMO_REPOS).onConflictDoNothing();
+  for (const r of await db.select({ id: repos.id, fullName: repos.fullName }).from(repos)) {
+    idBySlug.set(r.fullName, r.id);
   }
   await seedRankingFacts(db, idBySlug);
   await db
@@ -172,13 +175,55 @@ export async function seed(db: Db) {
   const vllmId = idBySlug.get("vllm-project/vllm");
   if (vllmId) {
     const sha = "a1b2c3d4e5f60718";
-    const [report] = await db
+    await db
       .insert(deepDiveReports)
       .values({ repoId: vllmId, sourceCommit: sha, tier: "A", coverageTotal: 24, coverageCovered: 21, status: "partial" })
-      .onConflictDoNothing()
-      .returning();
+      .onConflictDoNothing();
+    const [report] = await db
+      .select()
+      .from(deepDiveReports)
+      .where(and(eq(deepDiveReports.repoId, vllmId), eq(deepDiveReports.sourceCommit, sha)))
+      .limit(1);
     if (report) {
+      const ev = (path: string, lines: [number, number]) => [{ path, lines, commitSha: sha }];
       await db.insert(deepDiveChapters).values([
+        {
+          reportId: report.id, chapterId: "A1_architecture", contentHash: "h-a1", confidence: 0.90,
+          status: "final", model: "deepseek-flash", costUsd: 0.013,
+          doc: {
+            id: "A1_architecture", title: "整体架构与请求路径", status: "final", confidence: 0.9,
+            claims: [
+              {
+                kind: "boundary", statement: "HTTP 层不直接触达调度器：请求进入 EngineCore 后只通过消息接口跨线程",
+                evidence: ev("vllm/v1/engine/core.py", [10, 60]), factOrInference: "fact", confidence: 0.9,
+              },
+              {
+                kind: "pattern", statement: "调度循环以 step() 为单位推进：每步先组批、再执行、最后回传输出",
+                evidence: ev("vllm/v1/engine/core.py", [236, 290]), factOrInference: "fact", confidence: 0.88,
+              },
+              {
+                kind: "tradeoff", statement: "批调度集中到单进程串行执行，实现简单但限制了单实例 CPU 侧并行度",
+                evidence: ev("vllm/v1/core/scheduler.py", [400, 460]), factOrInference: "inference", confidence: 0.62,
+              },
+            ],
+            figures: [],
+            quiz: [
+              {
+                question: "连续批处理的「批」最终是在哪个文件里组装的？",
+                options: ["vllm/entrypoints/openai/serving_chat.py", "vllm/v1/core/scheduler.py", "vllm/envs.py", "vllm/transformers_utils/config.py"],
+                answer: 1,
+                answerEvidence: ["vllm/v1/core/scheduler.py:412"],
+              },
+              {
+                question: "请求进入 EngineCore 之后，HTTP 层还会直接调用调度器吗？",
+                options: ["会，每个 token 都调用一次", "不会，只通过消息接口", "只在流式模式会", "取决于量化后端"],
+                answer: 1,
+                answerEvidence: ["vllm/v1/engine/core.py:10"],
+              },
+            ],
+            modelUsage: { model: "deepseek-flash", costUsd: 0.013 },
+          },
+        },
         {
           reportId: report.id, chapterId: "A3_modules", contentHash: "h-a3", confidence: 0.86,
           status: "final", model: "deepseek-flash", costUsd: 0.012,
@@ -186,10 +231,24 @@ export async function seed(db: Db) {
             id: "A3_modules", title: "模块划分与边界", status: "final", confidence: 0.86,
             claims: [{
               kind: "boundary", statement: "vllm/core 与 vllm/engine 通过 EngineCore 消息边界隔离",
-              evidence: [{ path: "vllm/v1/engine/core.py", lines: [10, 60], commitSha: sha }],
-              factOrInference: "fact", confidence: 0.9,
+              evidence: ev("vllm/v1/engine/core.py", [10, 60]), factOrInference: "fact", confidence: 0.9,
             }],
-            figures: [], quiz: [], modelUsage: { model: "deepseek-flash", costUsd: 0.012 },
+            figures: [],
+            quiz: [
+              {
+                question: "PagedAttention 的 block 分配逻辑属于哪个模块？",
+                options: ["入口层 vllm/entrypoints", "执行核心 vllm/v1/core", "Worker 池 vllm/v1/worker", "配置 vllm/config.py"],
+                answer: 1,
+                answerEvidence: ["vllm/v1/core/block_manager.py:96"],
+              },
+              {
+                question: "哪一层负责把 OpenAI 请求转成 EngineCoreRequest？",
+                options: ["Worker 池", "调度器", "入口层 vllm/entrypoints", "BlockManager"],
+                answer: 2,
+                answerEvidence: ["vllm/entrypoints/openai/serving_chat.py:118"],
+              },
+            ],
+            modelUsage: { model: "deepseek-flash", costUsd: 0.012 },
           },
         },
         {
@@ -199,13 +258,101 @@ export async function seed(db: Db) {
             id: "A4_abstractions", title: "核心抽象与设计模式", status: "final", confidence: 0.82,
             claims: [{
               kind: "pattern", statement: "AttentionBackend 采用注册表模式按平台选择实现",
-              evidence: [{ path: "vllm/attention/registry.py", lines: [1, 40], commitSha: sha }],
-              factOrInference: "fact", confidence: 0.88,
+              evidence: ev("vllm/attention/registry.py", [1, 40]), factOrInference: "fact", confidence: 0.88,
             }],
-            figures: [], quiz: [], modelUsage: { model: "deepseek-flash", costUsd: 0.011 },
+            figures: [],
+            quiz: [
+              {
+                question: "要新增一个 attention 后端，最少需要动哪里？",
+                options: ["修改调度器 step()", "在 AttentionBackend 注册表登记实现", "重写 BlockManager", "改 NPC 环境变量"],
+                answer: 1,
+                answerEvidence: ["vllm/attention/registry.py:12"],
+              },
+              {
+                question: "KV cache 在抽象上按什么粒度管理？",
+                options: ["整段连续显存", "固定大小的 block", "按请求一个 tensor", "按 layer 一整个 buffer"],
+                answer: 1,
+                answerEvidence: ["vllm/v1/core/block_manager.py:96"],
+              },
+            ],
+            modelUsage: { model: "deepseek-flash", costUsd: 0.011 },
           },
         },
-      ]);
+        {
+          reportId: report.id, chapterId: "A5_principles", contentHash: "h-a5", confidence: 0.84,
+          status: "partial", model: "deepseek-flash", costUsd: 0.014,
+          doc: {
+            id: "A5_principles", title: "设计原则与违背点", status: "partial", confidence: 0.84,
+            claims: [
+              {
+                kind: "violation", statement: "worker 侧为省一次传参直接读全局 env，同一进程内多实例配置无法隔离",
+                evidence: ev("vllm/envs.py", [100, 130]), factOrInference: "fact", confidence: 0.8,
+              },
+              {
+                kind: "violation", statement: "EngineCore 把 OOM 降级为警告后继续调度，显存压力会累积到后续请求",
+                evidence: ev("vllm/v1/engine/core.py", [295, 320]), factOrInference: "fact", confidence: 0.72,
+              },
+              {
+                kind: "tradeoff", statement: "为吞吐牺牲请求间公平性：长 prompt 请求会占满一个 batch",
+                evidence: ev("vllm/v1/core/scheduler.py", [412, 470]), factOrInference: "inference", confidence: 0.6,
+              },
+            ],
+            figures: [],
+            quiz: [
+              {
+                question: "仓库的全局 env 读取方式带来的主要风险是什么？",
+                options: ["启动变慢", "多实例配置无法隔离", "量化精度下降", "无法用 CUDA"],
+                answer: 1,
+                answerEvidence: ["vllm/envs.py:112"],
+              },
+              {
+                question: "OOM 被降级为警告后会怎样？",
+                options: ["立即终止进程", "继续调度，压力累积到后续请求", "自动切换到 CPU", "自动减半 batch"],
+                answer: 1,
+                answerEvidence: ["vllm/v1/engine/core.py:301"],
+              },
+            ],
+            modelUsage: { model: "deepseek-flash", costUsd: 0.014 },
+          },
+        },
+        {
+          reportId: report.id, chapterId: "A6_scenarios", contentHash: "h-a6", confidence: 0.78,
+          status: "partial", model: "deepseek-flash", costUsd: 0.01,
+          doc: {
+            id: "A6_scenarios", title: "典型场景与扩展点", status: "partial", confidence: 0.78,
+            claims: [
+              {
+                kind: "scenario", statement: "多卡部署时每卡一个 worker，调度决策只在 rank 0 上做",
+                evidence: ev("vllm/v1/worker/gpu_worker.py", [180, 220]), factOrInference: "fact", confidence: 0.85,
+              },
+              {
+                kind: "scenario", statement: "新增 OpenAI 兼容路由只需在 api_server 注册后转发到 EngineCore",
+                evidence: ev("vllm/entrypoints/openai/api_server.py", [200, 240]), factOrInference: "fact", confidence: 0.82,
+              },
+              {
+                kind: "comparison", statement: "与 SGLang 的 radix cache 相比，分页方案对随机前缀更友好，共享前缀命中率略低",
+                evidence: ev("vllm/v1/core/block_manager.py", [1, 60]), factOrInference: "inference", confidence: 0.55,
+              },
+            ],
+            figures: [],
+            quiz: [
+              {
+                question: "多卡推理时调度决策发生在几个 rank 上？",
+                options: ["每个 rank 各自决策", "只有 rank 0", "奇数 rank", "没有 rank 概念"],
+                answer: 1,
+                answerEvidence: ["vllm/v1/worker/gpu_worker.py:197"],
+              },
+              {
+                question: "加一个新的兼容路由，最小改动位置在哪？",
+                options: ["BlockManager", "api_server 注册并转发到 EngineCore", "CUDA kernel", "pyproject.toml"],
+                answer: 1,
+                answerEvidence: ["vllm/entrypoints/openai/api_server.py:214"],
+              },
+            ],
+            modelUsage: { model: "deepseek-flash", costUsd: 0.01 },
+          },
+        },
+      ]).onConflictDoNothing();
     }
     await db
       .insert(diagramIr)
@@ -220,9 +367,9 @@ export async function seed(db: Db) {
             { id: "mod:worker", kind: "module", layer: "infra", label: "Worker", path: "vllm/v1/worker", confidence: 0.9 },
           ],
           edges: [
-            { src: "mod:entrypoints", dst: "mod:engine", type: "import", confidence: 0.9, origin: "static" },
-            { src: "mod:engine", dst: "mod:core", type: "call", confidence: 0.85, origin: "static" },
-            { src: "mod:core", dst: "mod:worker", type: "call", confidence: 0.85, origin: "static" },
+            { src: "mod:entrypoints", dst: "mod:engine", type: "import", evidence: { file: "vllm/entrypoints/openai/api_server.py", line: 214 }, confidence: 0.9, origin: "static" },
+            { src: "mod:engine", dst: "mod:core", type: "call", evidence: { file: "vllm/v1/engine/core.py", line: 236 }, confidence: 0.85, origin: "static" },
+            { src: "mod:core", dst: "mod:worker", type: "call", evidence: { file: "vllm/v1/core/scheduler.py", line: 412 }, confidence: 0.85, origin: "static" },
           ],
           groups: [],
         },
@@ -291,6 +438,9 @@ export async function seed(db: Db) {
       ]);
     }
   }
+  // ---- M2.1 深读页演示数据（7 Tab 的真实表） ----
+  await seedDossierDemo(db, idBySlug);
+
   return idBySlug;
 }
 

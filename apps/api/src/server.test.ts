@@ -34,7 +34,7 @@ describe("api routes", () => {
 
     const dd = await app.inject({ method: "GET", url: `/v1/repos/${repoId}/deepdive` });
     expect(dd.statusCode).toBe(200);
-    expect(dd.json().chapters.length).toBe(2);
+    expect(dd.json().chapters.length).toBe(5);
 
     const chapter = await app.inject({
       method: "GET", url: `/v1/repos/${repoId}/deepdive/A4_abstractions`,

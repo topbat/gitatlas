@@ -4,6 +4,7 @@ import cors from "@fastify/cors";
 import {
   rankingsRoute, repoRoute, deepDiveRoute, diagramsRoute, termsRoute,
   searchRoute, compareRoute, similarRoute, pathRoute, skillsRoute, opsRoute,
+  dossierTabRoute,
 } from "./routes.js";
 import { askRoute } from "./routes-ask.js";
 import { learnRoute } from "./routes-user.js";
@@ -42,6 +43,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   await app.register(rankingsRoute, pluginOptions);
   await app.register(collectRoute, pluginOptions);
   await app.register(repoRoute, pluginOptions);
+  await app.register(dossierTabRoute, pluginOptions);
   await app.register(deepDiveRoute, pluginOptions);
   await app.register(diagramsRoute, pluginOptions);
   await app.register(termsRoute, pluginOptions);
