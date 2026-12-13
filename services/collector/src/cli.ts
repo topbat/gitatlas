@@ -15,9 +15,15 @@
 import { createDb } from "@gitatlas/db";
 import { GitHubClient, GitHubApiError } from "./client.js";
 import { FetchTransport } from "./transport.js";
+import { DbEtagStore } from "./etag.js";
+import { DbQuotaLedger } from "./quota.js";
+import { getCollectTask } from "./tasks.js";
+import { runTask } from "./runner.js";
 
 interface CliArgs {
   command: string;
+  /** 仅 `task` 命令使用：任务名 */
+  taskName: string | null;
   repo: string | null;
   token: string | null;
   since: string | null;
@@ -37,9 +43,12 @@ function parseArgs(argv: string[]): CliArgs {
       positional.push(arg);
     }
   }
+  const command = positional[0] ?? "";
   return {
-    command: positional[0] ?? "",
-    repo: positional[1] ?? null,
+    command,
+    taskName: command === "task" ? (positional[1] ?? null) : null,
+    // task: pnpm cli task <name> <owner/repo>；其余命令: pnpm cli <cmd> <owner/repo>
+    repo: command === "task" ? (positional[2] ?? null) : (positional[1] ?? null),
     token: flags.get("token") ?? process.env.GITHUB_TOKEN ?? null,
     since: flags.get("since") ?? null,
     maxPages: flags.has("max-pages") ? Number(flags.get("max-pages")) : null,
@@ -49,12 +58,17 @@ function parseArgs(argv: string[]): CliArgs {
 
 function usage(): never {
   console.error(`用法: pnpm cli <meta|stars|releases> <owner/repo> [--token=…] [--since=…] [--max-pages=…]
+       pnpm cli task <task-name> <owner/repo> [--token=…]
+任务名见 shared/collect.ts（14 个，如 repo-snapshot / releases）。
 环境变量: GITHUB_TOKEN、DATABASE_URL`);
   process.exit(2);
 }
 
 async function main(): Promise<number> {
   const args = parseArgs(process.argv.slice(2));
+  if (args.command === "task") {
+    return runTaskCommand(args);
+  }
   if (!args.repo || !["meta", "stars", "releases"].includes(args.command)) usage();
   const [owner, repo] = args.repo!.split("/");
   if (!owner || !repo) {
@@ -108,6 +122,53 @@ async function main(): Promise<number> {
     return 1;
   }
   return 0;
+}
+
+/**
+ * 单任务运行（M1 的「可运行」入口）：
+ *   pnpm cli task repo-snapshot vllm-project/vllm
+ * 与 scheduler 走同一个 runner/handler，因此配额、重试、DLQ、运行记录完全一致。
+ */
+async function runTaskCommand(args: CliArgs): Promise<number> {
+  if (!args.taskName || !args.repo) usage();
+  const [owner, repo] = args.repo!.split("/");
+  if (!owner || !repo) {
+    console.error(`无效仓库标识: ${args.repo}（应为 owner/repo）`);
+    return 2;
+  }
+  if (!args.databaseUrl) {
+    console.error("task 需要 DATABASE_URL（写 collection_runs / dead_letters）");
+    return 2;
+  }
+  const task = getCollectTask(args.taskName!);
+  if (!task) {
+    console.error(`未知任务: ${args.taskName}（任务清单见 shared/collect.ts 的 COLLECT_TASKS）`);
+    return 2;
+  }
+
+  const db = createDb(args.databaseUrl);
+  const client = new GitHubClient({
+    transport: new FetchTransport({ token: args.token ?? undefined }),
+    db,
+    etagStore: new DbEtagStore(db),
+  });
+
+  try {
+    const record = await runTask(
+      {
+        db,
+        client,
+        quotaLedger: new DbQuotaLedger(db),
+        log: (message) => console.error(message),
+      },
+      { task, repoFullName: args.repo, payload: {} },
+    );
+    console.log(JSON.stringify({ ok: record.status !== "failed", run: record }, null, 2));
+    return record.status === "failed" ? 1 : 0;
+  } catch (error) {
+    console.error("任务执行失败:", error);
+    return 1;
+  }
 }
 
 main().then(
