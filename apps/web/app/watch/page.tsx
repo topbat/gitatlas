@@ -17,8 +17,8 @@ export default function WatchPage() {
       <div className="page-head">
         <h1 className="page-h1">关注与订阅</h1>
         <p className="page-sub">
-          订阅只存在这台设备（匿名，写在浏览器 localStorage）；不需要登录，也不会上传。
-          通知由服务端的订阅投影生成，可在 /notifications 查看；跨设备同步待接入。
+          订阅以本机浏览器 localStorage 为准，不需要登录；同时会匿名同步一份到服务端，
+          用来生成 /notifications 的站内通知。跨设备同步待接入。
         </p>
       </div>
 

@@ -440,7 +440,7 @@ export function WatchList() {
           <b>还没有关注任何仓库</b>
           <p className="empty-hint">
             在仓库页点「☆ 关注」即可加入，也可以在上方粘贴 <span className="mono">owner/repo</span> 手动添加。
-            订阅只保存在这台设备，不需要登录。
+            订阅以本机为准，不需要登录；匿名同步到服务端后才会出现在通知页。
           </p>
           <div className="empty-action">
             <Link href="/trending/trending_d7" className="btn btn-primary btn-sm">
