@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   createTestDb,
+  dependentsCount,
   metricsDaily,
+  packageMetrics,
   rankingSnapshots,
   releases,
   repos,
@@ -211,5 +213,169 @@ describe("recomputeAllBoards", () => {
     // 失败的那个榜没有留下半截快照；其它榜正常落盘
     expect(await snapshotCount(db, "fastest")).toBe(0);
     expect(await snapshotCount(db, "trending_d7")).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * most_used 的两个新代理指标：dependents_count（ecosyste.ms）与 package_metrics
+ * （npm / pypistats 下载量）。admission 规则不变：至少 2 个指标可用。
+ */
+describe("most_used 代理指标接入", () => {
+  async function seedUsageRepos(db: TestDb) {
+    return db
+      .insert(repos)
+      .values([
+        {
+          githubId: 9201,
+          fullName: "acme/used-both",
+          description: "两个指标",
+          primaryLanguage: "Python",
+          stars: 5_000,
+          confidence: 0.9,
+          tier: "A" as const,
+          githubCreatedAt: new Date("2024-01-01T00:00:00.000Z"),
+        },
+        {
+          githubId: 9202,
+          fullName: "acme/only-downloads",
+          description: "只有下载量",
+          primaryLanguage: "TypeScript",
+          stars: 4_000,
+          confidence: 0.9,
+          tier: "B" as const,
+          githubCreatedAt: new Date("2024-01-01T00:00:00.000Z"),
+        },
+        {
+          githubId: 9203,
+          fullName: "acme/only-dependents",
+          description: "只有被依赖数",
+          primaryLanguage: "Rust",
+          stars: 3_000,
+          confidence: 0.9,
+          tier: "B" as const,
+          githubCreatedAt: new Date("2024-01-01T00:00:00.000Z"),
+        },
+      ])
+      .returning({ id: repos.id, fullName: repos.fullName });
+  }
+
+  it("loadBoardData：被依赖数取最新 fetchedAt，下载量取同仓最大值，缺数据保持 null", async () => {
+    const { db } = await createTestDb();
+    const [both, onlyDownloads] = await seedUsageRepos(db);
+
+    await db.insert(dependentsCount).values([
+      // 旧快照：不得覆盖新值
+      {
+        repoId: both.id,
+        source: "ecosyste.ms",
+        count: 100,
+        fetchedAt: new Date("2026-12-01T00:00:00.000Z"),
+      },
+      {
+        repoId: both.id,
+        source: "mirror",
+        count: 200,
+        fetchedAt: new Date("2026-12-10T00:00:00.000Z"),
+      },
+    ]);
+    await db.insert(packageMetrics).values([
+      {
+        repoId: both.id,
+        ecosystem: "pypi",
+        packageName: "used-both",
+        downloads30d: 5_000,
+        source: "pypistats",
+      },
+      {
+        repoId: both.id,
+        ecosystem: "npm",
+        packageName: "used-both",
+        downloads30d: 1_000_000,
+        source: "npm",
+      },
+      // 同一仓库多包：取 downloads30d 最大的一条
+      {
+        repoId: onlyDownloads.id,
+        ecosystem: "npm",
+        packageName: "only-downloads",
+        downloads30d: 50_000,
+        source: "npm",
+      },
+    ]);
+
+    const rows = await loadBoardData(db, { now: NOW });
+    const byName = new Map(rows.map((row) => [row.fullName, row]));
+
+    expect(byName.get("acme/used-both")?.dependents).toBe(200);
+    expect(byName.get("acme/used-both")?.downloads).toBe(1_000_000);
+    expect(byName.get("acme/used-both")?.references).toBeNull();
+
+    expect(byName.get("acme/only-downloads")?.dependents).toBeNull();
+    expect(byName.get("acme/only-downloads")?.downloads).toBe(50_000);
+
+    expect(byName.get("acme/only-dependents")?.dependents).toBeNull();
+    expect(byName.get("acme/only-dependents")?.downloads).toBeNull();
+  });
+
+  it("准入不放松：只有 1 个代理指标的仓库不进 most_used，2 个才进", async () => {
+    const { db } = await createTestDb();
+    const [both] = await seedUsageRepos(db);
+    await db.insert(dependentsCount).values([
+      { repoId: both.id, source: "ecosyste.ms", count: 1_200 },
+    ]);
+    await db.insert(packageMetrics).values([
+      {
+        repoId: both.id,
+        ecosystem: "pypi",
+        packageName: "used-both",
+        downloads30d: 750_000,
+        source: "pypistats",
+      },
+    ]);
+
+    const rows = await loadBoardData(db, { now: NOW });
+    const board = computeBoard("most_used", rows, { now: NOW, limit: 20 });
+
+    expect(board.items).toHaveLength(1);
+    expect(board.items[0].repoId).toBe(both.id);
+    expect(board.items[0].rankScore).not.toBeNull();
+    // 缺失的 references 维度按剩余权重归一，不补 0
+    expect(board.items[0].why.map((f) => f.key)).toEqual(["dependents", "downloads"]);
+  });
+
+  it("三张源表全空：most_used 是空榜，不报错也不塞 0", async () => {
+    const { db } = await createTestDb();
+    await seedUsageRepos(db);
+
+    const rows = await loadBoardData(db, { now: NOW });
+    expect(rows.every((row) => row.dependents === null && row.downloads === null)).toBe(true);
+    const board = computeBoard("most_used", rows, { now: NOW, limit: 20 });
+    expect(board.items).toEqual([]);
+  });
+
+  it("recomputeAllBoards 把 two-metric 仓库写进 most_used 快照", async () => {
+    const { db } = await createTestDb();
+    const [both] = await seedUsageRepos(db);
+    await db.insert(dependentsCount).values([
+      { repoId: both.id, source: "ecosyste.ms", count: 1_200 },
+    ]);
+    await db.insert(packageMetrics).values([
+      {
+        repoId: both.id,
+        ecosystem: "npm",
+        packageName: "used-both",
+        downloads30d: 750_000,
+        source: "npm",
+      },
+    ]);
+
+    const outcome = await recomputeAllBoards(db, { now: NOW });
+    const mostUsed = outcome.boards.find((b) => b.board === "most_used")!;
+    expect(mostUsed.count).toBe(1);
+    expect(await snapshotCount(db, "most_used")).toBe(1);
+
+    const snapshot = await readBoardSnapshot(db, "most_used", { now: NOW });
+    expect(snapshot?.items[0].repoId).toBe(both.id);
+    expect(snapshot?.items[0].why.map((f) => f.key)).toEqual(["dependents", "downloads"]);
   });
 });

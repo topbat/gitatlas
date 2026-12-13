@@ -17,15 +17,15 @@ import { releasesHandler } from "./handlers/releases.js";
 import { commitsStatsHandler } from "./handlers/commits-stats.js";
 import { issuesPrsHandler } from "./handlers/issues-prs.js";
 import {
-  advisoriesHandler,
   analyzeHandler,
-  contributorsHandler,
-  dependentsHandler,
   hfModelsHandler,
   manifestDepsHandler,
   metricsRollupHandler,
-  pkgDownloadsHandler,
 } from "./handlers/skeleton.js";
+import { contributorsHandler } from "./handlers/contributors.js";
+import { dependentsHandler } from "./handlers/dependents.js";
+import { pkgDownloadsHandler } from "./handlers/pkg-downloads.js";
+import { advisoriesHandler } from "./handlers/advisories.js";
 import { rankingsRecomputeHandler } from "./handlers/rankings-recompute.js";
 
 /**
