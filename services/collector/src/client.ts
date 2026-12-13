@@ -9,11 +9,12 @@
  * - 重试：429 / 5xx / 403(remaining=0) 指数退避，最多 3 次，可注入 sleep。
  */
 
-import { sql, type ExtractTablesWithRelations } from "drizzle-orm";
+import { eq, sql, type ExtractTablesWithRelations } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT, PgTable } from "drizzle-orm/pg-core";
 import { metricsDaily, repos } from "@gitatlas/db";
 import type { Transport, TransportResponse } from "./transport.js";
 import { QuotaPool, type QuotaPoolOptions, type QuotaSnapshot } from "./quota.js";
+import { etagCoordinates, type EtagStore } from "./etag.js";
 
 /**
  * 驱动无关的 drizzle 句柄：生产用 createDb（postgres-js），测试用 createTestDb（PGlite）。
@@ -26,6 +27,9 @@ export type CollectorDb = PgDatabase<
 >;
 
 const API_ROOT = "https://api.github.com";
+
+/** handler 自己拼 URL 时复用同一根（不要在各处硬编码 api.github.com）。 */
+export const GITHUB_API_ROOT = API_ROOT;
 
 /** 非致命失败（HTTP 错误 / 非法 JSON）统一抛出。 */
 export class GitHubApiError extends Error {
@@ -57,6 +61,22 @@ export interface GitHubClientOptions {
   retry?: RetryOptions;
   /** 关闭 ETag 条件请求缓存（默认开启）。 */
   disableEtag?: boolean;
+  /**
+   * 跨进程 ETag 账本（github_etags）。不传则退化为内存缓存——
+   * 单测/CLI 足够，常驻采集器必须注入，否则重启后首小时会浪费整池配额。
+   */
+  etagStore?: EtagStore;
+}
+
+/** 一次 JSON GET 的结果；`notModified` 表示「账本里有 etag、但本进程没有 body」。 */
+export interface JsonResponse {
+  status: number;
+  data: unknown;
+  headers: Record<string, string>;
+  /** 304 且命中了内存/cache 数据（data 可继续使用） */
+  fromCache: boolean;
+  /** 304 但只有 etag、没有 body：调用方应跳过写入，而不是重新解析空 body */
+  notModified: boolean;
 }
 
 interface EtagEntry {
@@ -127,6 +147,8 @@ export interface StarHistoryBackfillResult {
   window: { from: string | null; to: string | null };
   /** 全部周累减完后的残余总量（应接近仓库创建初期的 star 数）。 */
   residualStars: number;
+  /** 首页即 304（账本命中、本进程无 body）：本轮没有任何写入 */
+  notModified: boolean;
 }
 
 const MAX_STAR_HISTORY_PAGES = 100; // docs/RESEARCH.md §9.3：page ≤ 100
@@ -141,6 +163,7 @@ export class GitHubClient {
   };
   private readonly etags = new Map<string, EtagEntry>();
   private readonly etagEnabled: boolean;
+  private readonly etagStore: EtagStore | undefined;
 
   constructor(options: GitHubClientOptions) {
     this.transport = options.transport;
@@ -152,6 +175,7 @@ export class GitHubClient {
       sleep: options.retry?.sleep ?? defaultSleep,
     };
     this.etagEnabled = !options.disableEtag;
+    this.etagStore = options.etagStore;
   }
 
   /** 配额快照（docs/ARCHITECTURE.md §4.3 配额池观测）。 */
@@ -192,30 +216,41 @@ export class GitHubClient {
   }
 
   /**
-   * GET 并解析 JSON。带 ETag 条件请求：
-   * - 命中 304：直接返回缓存数据（不解析本次 body）、quota.conditionalRequests+1；
-   * - 200：缓存 `{url → etag + 解析后数据}` 供下次条件请求。
+   * GET 并解析 JSON，带 ETag 条件请求：
+   * - 命中 304 且本进程有解析后的数据 → 直接返回缓存（不解析空 body）；
+   * - 命中 304 但只有 DB 账本里的 etag（进程刚重启）→ `notModified=true`，
+   *   调用方跳过写入即可，绝不把空 body 当 JSON 解析；
+   * - 200 → 解析并缓存，同时把 etag 落 `github_etags`（若注入了 etagStore）。
+   *
+   * `force` 用于「账本说有缓存、但本地没有数据也没法跳过」的场景（如仓库从没入库）。
    */
-  private async getJson(url: string): Promise<{
-    status: number;
-    data: unknown;
-    headers: Record<string, string>;
-    fromCache: boolean;
-  }> {
-    const cached = this.etagEnabled ? this.etags.get(url) : undefined;
-    const conditionalHeaders: Record<string, string> = cached
-      ? { "if-none-match": cached.etag }
-      : {};
+  async requestJson(url: string, options: { force?: boolean } = {}): Promise<JsonResponse> {
+    const memory = this.etagEnabled ? this.etags.get(url) : undefined;
+    const coords = this.etagEnabled && this.etagStore ? etagCoordinates(url) : null;
+    const stored =
+      !options.force && !memory && coords && this.etagStore
+        ? await this.etagStore.get(coords.repoFullName, coords.resource)
+        : null;
+    const cachedEtag = memory?.etag ?? stored?.etag;
+
+    const conditionalHeaders: Record<string, string> =
+      cachedEtag && !options.force ? { "if-none-match": cachedEtag } : {};
     const res = await this.requestRaw(url, conditionalHeaders);
 
-    if (res.status === 304 && cached) {
-      // 翻页头取自缓存，304 响应头（配额等权威值）覆盖其上
+    if (res.status === 304 && (memory || stored)) {
+      // 翻页头取自内存缓存，304 响应头（配额等权威值）覆盖其上
       return {
         status: 304,
-        data: cached.data,
-        headers: { ...cached.headers, ...res.headers },
+        data: memory ? memory.data : null,
+        headers: { ...(memory?.headers ?? {}), ...res.headers },
         fromCache: true,
+        notModified: !memory,
       };
+    }
+    if (res.status === 304) {
+      // 304 但没有对应缓存：条件头不可能来自我们，说明上游/账本状态不一致。
+      // 直接报错而不是解析空 body，避免把「协议异常」伪装成 parse_error。
+      throw new GitHubApiError(304, url, "", "收到 304 但没有缓存 body（ETag 账本与请求不一致）");
     }
 
     let data: unknown;
@@ -225,8 +260,18 @@ export class GitHubClient {
       throw new GitHubApiError(res.status, url, snippet(res.body), "响应不是合法 JSON");
     }
     const etag = res.headers["etag"];
-    if (this.etagEnabled && etag) this.etags.set(url, { etag, data, headers: res.headers });
-    return { status: res.status, data, headers: res.headers, fromCache: false };
+    if (this.etagEnabled && etag) {
+      this.etags.set(url, { etag, data, headers: res.headers });
+      if (coords && this.etagStore) {
+        await this.etagStore.put({
+          repoFullName: coords.repoFullName,
+          resource: coords.resource,
+          etag,
+          lastModified: res.headers["last-modified"] ?? null,
+        });
+      }
+    }
+    return { status: res.status, data, headers: res.headers, fromCache: false, notModified: false };
   }
 
   private nextLinkUrl(headers: Record<string, string>): string | null {
@@ -242,8 +287,20 @@ export class GitHubClient {
 
   /** 仓库元数据 → upsert repos（冲突键 github_id，docs/ARCHITECTURE.md §4.2 条件请求轮询）。 */
   async getRepoMeta(owner: string, repo: string) {
-    const { data } = await this.getJson(`${API_ROOT}/repos/${owner}/${repo}`);
-    const raw = assertRawRepo(data, `${owner}/${repo}`);
+    const url = `${API_ROOT}/repos/${owner}/${repo}`;
+    let res = await this.requestJson(url);
+    if (res.notModified) {
+      // 进程重启后的第一次条件请求：账本命中 304 但没有 body。
+      // 主档已在库里就直接复用（这正是 304 想表达的事实）；否则强制拉一次。
+      const [existing] = await this.requireDb()
+        .select()
+        .from(repos)
+        .where(eq(repos.fullName, `${owner}/${repo}`))
+        .limit(1);
+      if (existing) return existing;
+      res = await this.requestJson(url, { force: true });
+    }
+    const raw = assertRawRepo(res.data, `${owner}/${repo}`);
     const db = this.requireDb();
 
     const [row] = await db
@@ -303,11 +360,17 @@ export class GitHubClient {
     let url: string | null =
       `${API_ROOT}/repos/${owner}/${repo}/stargazers/history?per_page=${perPage}&page=1`;
     let pages = 0;
+    let notModified = false;
     const rows: { dt: string; stars: number }[] = [];
 
     while (url && pages < maxPages) {
-      const { data, headers } = await this.getJson(url);
-      const weeks = assertStarWeeks(data, url);
+      const page = await this.requestJson(url);
+      if (page.notModified) {
+        // 首页即「内容未变」且没有 body：跳过本轮，不猜任何数字。
+        notModified = true;
+        break;
+      }
+      const weeks = assertStarWeeks(page.data, url);
       for (const week of weeks) {
         const days = week.days;
         // 周内从最新日往前累减：day(i) 总量 = running - sum(days[i+1..])
@@ -321,7 +384,7 @@ export class GitHubClient {
         rows.push(...weekRows);
       }
       pages += 1;
-      url = this.nextLinkUrl(headers);
+      url = this.nextLinkUrl(page.headers);
     }
 
     await upsertMetricsDaily(this.requireDb(), meta.id, rows, "stargazers_history");
@@ -337,6 +400,7 @@ export class GitHubClient {
         to: dts.length ? dts.reduce((a, b) => (a > b ? a : b)) : null,
       },
       residualStars: running,
+      notModified,
     };
   }
 
@@ -350,9 +414,13 @@ export class GitHubClient {
     options: { since?: string | Date; perPage?: number } = {},
   ): Promise<ParsedRelease[]> {
     const perPage = clamp(options.perPage ?? 100, 1, 100);
-    const { data } = await this.getJson(
+    const res = await this.requestJson(
       `${API_ROOT}/repos/${owner}/${repo}/releases?per_page=${perPage}`,
     );
+    // 304：内容未变。返回空数组让调用方按「本轮无新增」处理；
+    // 真正的「确实没有 release」也会是空数组，但那种情况不会伴随 etagHit。
+    if (res.notModified) return [];
+    const data = res.data;
     if (!Array.isArray(data)) {
       throw new GitHubApiError(200, "releases", snippet(String(data)), "releases 响应不是数组");
     }

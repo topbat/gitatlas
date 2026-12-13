@@ -130,6 +130,9 @@ importers:
       '@fastify/cors':
         specifier: ^11.0.0
         version: 11.4.3
+      '@gitatlas/collector':
+        specifier: workspace:^
+        version: link:../../services/collector
       '@gitatlas/db':
         specifier: workspace:^
         version: link:../../packages/db

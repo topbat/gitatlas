@@ -383,3 +383,147 @@ export const skills = pgTable(
   },
   (t) => [uniqueIndex("skills_slug_uq").on(t.slug), index("skills_kind_idx").on(t.kind)],
 );
+
+// ---------------------------------------------------------------------------
+// 采集可观测（M1，docs/PRODUCT-PLAN-v2.md §9.2–9.3 / §10.6）
+//
+// 计划里的表名是 task_runs / quota_usage；M1 落成 collection_runs / quota_ledger，
+// 语义一致、字段按实际查询路径收敛（见每张表的注释），避免同一事实两张表。
+// ---------------------------------------------------------------------------
+
+/**
+ * 采集运行记录（看板成功率、耗时、ETag 命中、配额成本的唯一事实源）。
+ *
+ * 一次「任务执行」写一行，而不是一次 HTTP 请求写一行：
+ * - `attempts` 记录这次执行总共投递了几次（>1 即发生过重试），
+ *   成功率分母才不会因为内部重试被稀释；
+ * - `status=skipped` 代表「配额降级 / ETag 未变 / handler 明确未实现」，
+ *   不计入成功率分母——被跳过的任务不是失败；
+ * - `costRequests` 只统计**真实消耗**（304 条件请求不计），由 runner 用
+ *   QuotaPool 的 used/conditionalRequests 差值算出。
+ */
+export const collectionRuns = pgTable(
+  "collection_runs",
+  {
+    id: serial("id").primaryKey(),
+    /** 任务名，与 shared/collect.ts 的 CollectTaskName 对齐（text 便于回填旧名） */
+    task: text("task").notNull(),
+    status: text("status").$type<"ok" | "failed" | "skipped">().notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }).notNull(),
+    durationMs: integer("duration_ms").notNull(),
+    /** 本次执行的总投递次数（含首次）；终态失败时与 dead_letters.attempts 一致 */
+    attempts: integer("attempts").notNull().default(1),
+    repoFullName: text("repo_full_name"),
+    /** 错误分类：rate_limit | not_found | source_unavailable | parse_error | timeout | auth | unknown */
+    errorKind: text("error_kind"),
+    errorMessage: text("error_message"),
+    /** 上游 HTTP 状态（如 404/429/503），便于区分「源没有」与「我们错了」 */
+    httpStatus: integer("http_status"),
+    /** 本次是否有 304 条件请求命中（看板 ETag 命中率分子） */
+    etagHit: boolean("etag_hit").notNull().default(false),
+    /** 真实配额消耗（不含 304），用于 quota 水位与成本归因 */
+    costRequests: integer("cost_requests").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("collection_runs_task_started_idx").on(t.task, t.startedAt)],
+);
+
+/**
+ * 死信队列：终态失败的任务输入原样保留，管理台可一键重放。
+ *
+ * 与 collection_runs 的分工：run 是「发生过什么」，dead letter 是「还欠什么」。
+ * 重放成功后写 `replayedRunId` 并把 `resolved` 置真；`payload` 存的是**任务输入**
+ * （repo + options），不是上游响应——上游响应可以重新拉，输入丢了就再也拼不回来。
+ */
+export const deadLetters = pgTable(
+  "dead_letters",
+  {
+    id: serial("id").primaryKey(),
+    task: text("task").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    errorKind: text("error_kind").notNull(),
+    errorMessage: text("error_message"),
+    attempts: integer("attempts").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** 指向重放产生的那次 collection_runs.id；null = 尚未重放 */
+    replayedRunId: integer("replayed_run_id").references(() => collectionRuns.id, {
+      onDelete: "set null",
+    }),
+    replayedAt: timestamp("replayed_at", { withTimezone: true }),
+    resolved: boolean("resolved").notNull().default(false),
+  },
+  (t) => [
+    index("dead_letters_resolved_idx").on(t.resolved, t.createdAt),
+    index("dead_letters_task_idx").on(t.task, t.errorKind),
+  ],
+);
+
+/**
+ * 配额账本（按 UTC 日 + 窗口的计数）。
+ *
+ * GitHub 的三类限额互相独立：REST core 5000/h、GraphQL 5000 points/h、Search 30/min，
+ * 所以主键是 (dt, window) 而不是单日一行。响应头仍是权威值（QuotaPool 负责同步），
+ * 这张表只回答「今天这个窗口我们已经花掉多少、还剩多少、要不要降级」。
+ */
+export const quotaLedger = pgTable(
+  "quota_ledger",
+  {
+    id: serial("id").primaryKey(),
+    dt: date("dt").notNull(),
+    /** core | graphql | search（保留 text，第三方源可自行扩窗口） */
+    window: text("window").notNull(),
+    used: integer("used").notNull().default(0),
+    limit: integer("limit").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("quota_ledger_dt_window_uq").on(t.dt, t.window)],
+);
+
+/**
+ * ETag 账本：跨进程/重启保留条件请求凭据。
+ *
+ * 内存 Map 只能覆盖单进程生命周期；采集器一重启，之前攒下的 ETag 全部失效，
+ * 首个小时会把 5,000 次配额打满。这里只存 etag + last-modified，不存 body：
+ * 304 的语义是「内容没变」，handler 据此跳过写入即可，不需要重新解析旧响应。
+ */
+export const githubEtags = pgTable(
+  "github_etags",
+  {
+    id: serial("id").primaryKey(),
+    repoFullName: text("repo_full_name").notNull(),
+    /** GitHub 资源路径（repo / releases / stargazers-history / commits / issues …） */
+    resource: text("resource").notNull(),
+    etag: text("etag").notNull(),
+    lastModified: text("last_modified"),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("github_etags_repo_resource_uq").on(t.repoFullName, t.resource)],
+);
+
+/**
+ * 仓库事件流（只追加）：订阅匹配与「端到端新鲜度」的时间锚点。
+ *
+ * 与计划 §10.3 的 events 表等价，M1 只收敛仓库维度 + 五种事件类型。
+ * `dedupeKey` 唯一是幂等的最后一道闸：同一 tag / 同一公告重复投递不会产生
+ * 第二条事件，也就不会给订阅者发两封通知。
+ */
+export const repoEvents = pgTable(
+  "repo_events",
+  {
+    id: serial("id").primaryKey(),
+    repoId: integer("repo_id").notNull().references(() => repos.id, { onDelete: "cascade" }),
+    type: text("type").$type<"release" | "advisory" | "star" | "archive" | "commit">().notNull(),
+    payload: jsonb("payload").notNull().default({}),
+    /** 事件在源侧的发生时间（release published_at / advisory published / star 观测日） */
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    /** 幂等键，如 `42:release:v2.1.0`；全局唯一 */
+    dedupeKey: text("dedupe_key").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("repo_events_dedupe_uq").on(t.dedupeKey),
+    index("repo_events_repo_idx").on(t.repoId, t.occurredAt),
+    index("repo_events_type_idx").on(t.type, t.createdAt),
+  ],
+);

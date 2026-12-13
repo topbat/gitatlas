@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^11.0.0",
+    "@gitatlas/collector": "workspace:^",
     "@gitatlas/db": "workspace:^",
     "@gitatlas/rag-worker": "workspace:^",
     "@gitatlas/runbook-worker": "workspace:^",

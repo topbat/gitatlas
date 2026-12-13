@@ -1,11 +1,20 @@
 /**
  * 配额池（docs/ARCHITECTURE.md §4.3：按 remaining 动态限速，低于阈值先等到重置）。
  *
- * - 权威值来自 `x-ratelimit-limit/remaining/reset` 响应头（docs/RESEARCH.md §9.2）；
- * - `used` / `conditionalRequests` 是客户端侧计数器：每次发出请求 used+1；
- *   304 条件请求计入 used 但单独标记 conditionalRequests（GitHub 对 304 不扣限额）；
- * - `waitForReset` 的时钟与睡眠均可注入，测试不真等。
+ * 两层职责，不要混在一起：
+ * 1. `QuotaPool`：单进程内的实时状态机，权威值来自 `x-ratelimit-*` 响应头；
+ *    负责「现在能不能发请求、不能就睡到 reset」。
+ * 2. `DbQuotaLedger`：跨进程的**日账本**，回答「今天这个窗口花了多少、水位多高」；
+ *    看板与降级决策读它，而不是读某个进程的内存。
+ *
+ * 降级阈值按计划 §9.2 冻结：水位 ≥85% 只跑 P0/P1，≥95% 只跑 P0。
+ * 阈值是纯函数（`quotaGate`），调度器/runner/看板用同一份判断，测试不碰时钟。
  */
+
+import { and, eq, sql } from "drizzle-orm";
+import { quotaLedger } from "@gitatlas/db";
+import type { CollectPriority } from "@gitatlas/shared";
+import type { CollectorDb } from "./client.js";
 
 export interface QuotaSnapshot {
   /** x-ratelimit-limit，未见过响应头时为 null。 */
@@ -97,6 +106,197 @@ export class QuotaPool {
     await this.sleep(ms);
     // 等待期间保持 remaining 不变，下一次真实响应头会给出重置后的权威值。
     return { waited: true, sleptMs: ms };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 水位与降级（纯函数）
+// ---------------------------------------------------------------------------
+
+/** 降级阈值：>=85% 收紧到 P0/P1，>=95% 只放 P0。可注入以便口径调整。 */
+export interface QuotaThresholds {
+  warnAt: number;
+  stopAt: number;
+}
+
+export const DEFAULT_QUOTA_THRESHOLDS: QuotaThresholds = { warnAt: 0.85, stopAt: 0.95 };
+
+export type QuotaLevel = "ok" | "warn" | "critical";
+
+export interface QuotaGateDecision {
+  allowed: boolean;
+  level: QuotaLevel;
+  /** used / limit；limit 未知时为 null（未知不阻断，避免「没有数据就停摆」） */
+  ratio: number | null;
+  /** 拒绝原因（给 collection_runs.error_message 与看板提示） */
+  reason: string | null;
+}
+
+/** 水位 = used / limit；limit 非正数视为未知。 */
+export function quotaRatio(used: number, limit: number | null | undefined): number | null {
+  if (limit === null || limit === undefined || !Number.isFinite(limit) || limit <= 0) return null;
+  return used / limit;
+}
+
+/**
+ * 是否允许某优先级的任务在当前水位下运行。
+ *
+ * - 水位未知：放行（宁可跑，也不要在没有观测时静默停摆）；
+ * - ≥ stopAt：只放 P0（安全公告、release 这类「停一天就是事故」的必须跑）；
+ * - ≥ warnAt：放 P0/P1，暂停 P2（普通仓库的刷新可以等下一个窗口）。
+ */
+export function quotaGate(input: {
+  used: number;
+  limit: number | null | undefined;
+  priority: CollectPriority;
+  thresholds?: Partial<QuotaThresholds>;
+}): QuotaGateDecision {
+  const thresholds = { ...DEFAULT_QUOTA_THRESHOLDS, ...input.thresholds };
+  const ratio = quotaRatio(input.used, input.limit);
+  if (ratio === null) return { allowed: true, level: "ok", ratio: null, reason: null };
+
+  if (ratio >= thresholds.stopAt) {
+    const allowed = input.priority === "P0";
+    return {
+      allowed,
+      level: "critical",
+      ratio,
+      reason: allowed
+        ? null
+        : `配额水位 ${(ratio * 100).toFixed(0)}% ≥ ${(thresholds.stopAt * 100).toFixed(0)}%：只允许 P0 任务`,
+    };
+  }
+  if (ratio >= thresholds.warnAt) {
+    const allowed = input.priority !== "P2";
+    return {
+      allowed,
+      level: "warn",
+      ratio,
+      reason: allowed
+        ? null
+        : `配额水位 ${(ratio * 100).toFixed(0)}% ≥ ${(thresholds.warnAt * 100).toFixed(0)}%：暂停 P2 任务`,
+    };
+  }
+  return { allowed: true, level: "ok", ratio, reason: null };
+}
+
+// ---------------------------------------------------------------------------
+// 数据库日账本
+// ---------------------------------------------------------------------------
+
+/** 三类互相独立的 GitHub 限额（docs/ARCHITECTURE.md §4.3）。 */
+export const QUOTA_WINDOWS = ["core", "graphql", "search"] as const;
+export type QuotaWindow = (typeof QUOTA_WINDOWS)[number] | (string & {});
+
+/** 默认单窗口上限；repos 存的是「预算」，响应头的 limit 才是权威，可覆盖。 */
+export const DEFAULT_QUOTA_LIMITS: Record<string, number> = {
+  core: 5000,
+  graphql: 5000,
+  search: 30,
+};
+
+export interface QuotaUsage {
+  dt: string;
+  window: string;
+  used: number;
+  limit: number;
+  updatedAt: Date;
+}
+
+export interface QuotaReservation {
+  granted: boolean;
+  usage: QuotaUsage;
+}
+
+/** UTC 日（与 cron 的时区口径一致）。 */
+export function utcDate(now: Date): string {
+  return now.toISOString().slice(0, 10);
+}
+
+/**
+ * 按 (dt, window) 记账的配额账本。
+ *
+ * 并发假设：同一时刻只有一个写者（M1 单 collector 实例；BullMQ 部署若扩到多实例，
+ * 需要把 reserve 改成单条原子 UPDATE ... WHERE used + n <= limit，TODO 已记在报告里）。
+ * 读路径不受影响：`snapshot()` 只做当日扫描。
+ */
+export class DbQuotaLedger {
+  private readonly now: () => Date;
+  private readonly limits: Record<string, number>;
+
+  constructor(
+    private readonly db: CollectorDb,
+    options: { now?: () => Date; limits?: Record<string, number> } = {},
+  ) {
+    this.now = options.now ?? (() => new Date());
+    this.limits = { ...DEFAULT_QUOTA_LIMITS, ...options.limits };
+  }
+
+  limitFor(window: string): number {
+    return this.limits[window] ?? this.limits.core ?? 5000;
+  }
+
+  /** 读某窗口当日用量；没有记录时返回 used=0 的「虚拟行」，不写库。 */
+  async usage(window: string = "core"): Promise<QuotaUsage> {
+    const dt = utcDate(this.now());
+    const [row] = await this.db
+      .select()
+      .from(quotaLedger)
+      .where(and(eq(quotaLedger.dt, dt), eq(quotaLedger.window, window)))
+      .limit(1);
+    if (!row) {
+      return { dt, window, used: 0, limit: this.limitFor(window), updatedAt: this.now() };
+    }
+    return {
+      dt: row.dt,
+      window: row.window,
+      used: row.used,
+      limit: row.limit,
+      updatedAt: row.updatedAt,
+    };
+  }
+
+  /** 预占：额度不足直接拒绝，不写半条记录。 */
+  async reserve(window: string, requests: number): Promise<QuotaReservation> {
+    const current = await this.usage(window);
+    if (current.used + requests > current.limit) {
+      return { granted: false, usage: current };
+    }
+    return { granted: true, usage: await this.consume(window, requests) };
+  }
+
+  /** 记账：真实消耗（304 不应传进来）。返回记完后的用量。 */
+  async consume(window: string, requests: number): Promise<QuotaUsage> {
+    const dt = utcDate(this.now());
+    const limit = this.limitFor(window);
+    const updatedAt = this.now();
+    const [row] = await this.db
+      .insert(quotaLedger)
+      .values({ dt, window, used: requests, limit, updatedAt })
+      .onConflictDoUpdate({
+        target: [quotaLedger.dt, quotaLedger.window],
+        set: { used: sql`${quotaLedger.used} + ${requests}`, updatedAt },
+      })
+      .returning();
+    return {
+      dt: row.dt,
+      window: row.window,
+      used: row.used,
+      limit: row.limit,
+      updatedAt: row.updatedAt,
+    };
+  }
+
+  /** 剩余额度（永不为负；limit 未知时按默认预算）。 */
+  async remaining(window: string = "core"): Promise<number> {
+    const usage = await this.usage(window);
+    return Math.max(0, usage.limit - usage.used);
+  }
+
+  /** 当日所有窗口（看板 /v1/ops/quota 的数据源）。 */
+  async snapshot(): Promise<QuotaUsage[]> {
+    const dt = utcDate(this.now());
+    return this.db.select().from(quotaLedger).where(eq(quotaLedger.dt, dt));
   }
 }
 
