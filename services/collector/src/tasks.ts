@@ -19,9 +19,9 @@ import { issuesPrsHandler } from "./handlers/issues-prs.js";
 import {
   analyzeHandler,
   hfModelsHandler,
-  manifestDepsHandler,
   metricsRollupHandler,
 } from "./handlers/skeleton.js";
+import { manifestDepsHandler } from "./handlers/manifest-deps.js";
 import { contributorsHandler } from "./handlers/contributors.js";
 import { dependentsHandler } from "./handlers/dependents.js";
 import { pkgDownloadsHandler } from "./handlers/pkg-downloads.js";

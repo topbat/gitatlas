@@ -430,9 +430,15 @@ importers:
 
   services/runbook-worker:
     dependencies:
+      '@gitatlas/db':
+        specifier: workspace:^
+        version: link:../../packages/db
       '@gitatlas/shared':
         specifier: workspace:^
         version: link:../../packages/shared
+      drizzle-orm:
+        specifier: ^0.44.7
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(postgres@3.4.11)
       zod:
         specifier: ^3.24.0
         version: 3.25.76
@@ -455,9 +461,15 @@ importers:
       '@gitatlas/ai-gateway':
         specifier: workspace:^
         version: link:../ai-gateway
+      '@gitatlas/db':
+        specifier: workspace:^
+        version: link:../../packages/db
       '@gitatlas/shared':
         specifier: workspace:^
         version: link:../../packages/shared
+      drizzle-orm:
+        specifier: ^0.44.7
+        version: 0.44.7(@electric-sql/pglite@0.3.16)(postgres@3.4.11)
       fastify:
         specifier: ^5.2.0
         version: 5.12.9

@@ -172,6 +172,74 @@ function collectCode(node: MdNode, body: string, out: string[]): void {
   });
 }
 
+/** 块类型（M3 持久化 astMeta.kind）：标题 / 段落 / 列表项 / 引用块。 */
+export type BlockKind = "heading" | "paragraph" | "list-item" | "blockquote";
+
+export type ExtractedBlock = {
+  /** 块原始 markdown（代码块等透传部分保真） */
+  source: string;
+  /** 全文档绝对偏移 */
+  range: { start: number; end: number };
+  segments: SegmentMeta[];
+  tokens: TokenRef[];
+  codeBlocks: string[];
+  anchors: number;
+  kind: BlockKind;
+  headingLevel: number | null;
+  heading?: string;
+};
+
+/**
+ * 从单个 mdast 顶层节点提取可译块。
+ *
+ * 与 `splitBlocks` 共用同一套占位/偏移语义（segments 的 start/end 为块内相对
+ * 偏移，tokens 为 «Tn» → 原文字节），因此 extractBlocks 产出的 DocBlock 可以
+ * 直接交给 `translateBlocks` / `mergeTranslation`。
+ *
+ * 调用方负责过滤：代码块、HTML、表格、链接定义等节点不应传入这里；即使传入，
+ * 若没有任何可译段（segments 为空）也会被判定为不可译块。
+ */
+export function extractBlock(
+  node: MdNode,
+  body: string,
+  prefixLen: number,
+  tokenStart: number,
+  kind: BlockKind,
+): ExtractedBlock | null {
+  const s = node.position?.start.offset;
+  const e = node.position?.end.offset;
+  if (s === undefined || e === undefined) return null;
+
+  const start = s + prefixLen;
+  const end = e + prefixLen;
+  const tokCtx: TokenCtx = { counter: tokenStart, tokens: [] };
+  const segments: SegmentMeta[] = [];
+  collectSegments(node, tokCtx, body, segments);
+  const relSegments = segments.map((seg) => ({
+    ...seg,
+    start: seg.start + prefixLen - start,
+    end: seg.end + prefixLen - start,
+  }));
+
+  const codeBlocks: string[] = [];
+  collectCode(node, body, codeBlocks);
+  const source = body.slice(s, e);
+  const headingNode = kind === "heading" ? node : undefined;
+  const heading = headingNode ? plainText(headingNode) : undefined;
+
+  return {
+    source,
+    range: { start, end },
+    segments: relSegments,
+    tokens: tokCtx.tokens,
+    codeBlocks,
+    anchors: countAnchors(source),
+    kind,
+    headingLevel: headingNode ? headingNode.depth ?? 1 : null,
+    ...(heading ? { heading } : {}),
+  };
+}
+
 export type SplitContext = { repoId: number; path: string; commitSha: string };
 export type SplitResult = {
   blocks: DocBlock[];

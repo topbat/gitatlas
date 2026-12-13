@@ -2,4 +2,5 @@
 export * from "./parse.js";
 export * from "./pipeline.js";
 export * from "./server.js";
+export * from "./store.js";
 export const TRANSLATOR_READY = true;
