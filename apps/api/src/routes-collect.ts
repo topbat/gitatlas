@@ -224,7 +224,9 @@ export async function collectRoute(app: FastifyInstance, { db }: PluginOptions) 
             costRequests: collectionRuns.costRequests,
           })
           .from(collectionRuns)
-          .orderBy(collectionRuns.task, desc(collectionRuns.startedAt)),
+          // startedAt 相同时（批量任务同一毫秒入库）必须用 id 兜底，
+          // 否则「最近一次运行」会随机落在 ok / failed / skipped 任意一行上
+          .orderBy(collectionRuns.task, desc(collectionRuns.startedAt), desc(collectionRuns.id)),
         db
           .select({ task: deadLetters.task })
           .from(deadLetters)
@@ -323,7 +325,7 @@ export async function collectRoute(app: FastifyInstance, { db }: PluginOptions) 
         .select()
         .from(collectionRuns)
         .where(eq(collectionRuns.task, name))
-        .orderBy(desc(collectionRuns.startedAt))
+        .orderBy(desc(collectionRuns.startedAt), desc(collectionRuns.id))
         .limit(limit);
       return {
         task: name,

@@ -114,6 +114,24 @@ describe("GET /v1/ops/tasks", () => {
     expect(res.json()).toMatchObject({ error: "database_unavailable" });
     expect(res.json().hint).toContain("DATABASE_URL");
   });
+
+  it("同一毫秒入库的多次运行：lastRun 取 id 最大的那条（不随查询计划漂移）", async () => {
+    const { db } = await createTestDb();
+    // CI 上三条 insert 常落在同一毫秒，曾经让 lastRun 随机变成 failed
+    const ts = minutesAgo(15);
+    await insertRun(db, { task: "releases", status: "ok", startedAt: ts });
+    await insertRun(db, { task: "releases", status: "failed", startedAt: ts });
+    await insertRun(db, { task: "releases", status: "skipped", startedAt: ts });
+
+    const app = await buildServer({ db });
+    const body = (await app.inject({ method: "GET", url: "/v1/ops/tasks" })).json();
+    const releases = body.tasks.find((task: { name: string }) => task.name === "releases");
+    expect(releases.lastRun).toMatchObject({ task: "releases", status: "skipped" });
+    expect(releases.runs24h).toEqual({ ok: 1, failed: 1, skipped: 1 });
+
+    const runs = (await app.inject({ method: "GET", url: "/v1/ops/tasks/releases/runs?limit=2" })).json();
+    expect(runs.items.map((item: { status: string }) => item.status)).toEqual(["skipped", "failed"]);
+  });
 });
 
 describe("GET /v1/ops/tasks/:name/runs", () => {
