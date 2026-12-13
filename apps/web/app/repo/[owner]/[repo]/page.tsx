@@ -11,6 +11,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AskTab, DeepDiveTab, DiagramsTab, DocsTab, NotesTab, OverviewTab, PathTab } from "@/components/repo-tabs";
 import { Btn, DemoBadge, StatCard, StatGrid, Tabs, TierBadge, toast, fmtNum } from "@/components/ui";
+import { WatchButton } from "@/components/watch-button";
 import { apiSend, readLocalJson, useApi, writeLocalJson } from "@/lib/api";
 import { DEMO_DEEPDIVE, DEMO_DIAGRAMS_LIST, DEMO_DOC_BLOCKS, demoRepoBySlug } from "@/lib/demo-data";
 
@@ -91,6 +92,8 @@ export default function RepoDetailPage() {
           <Btn kind={faved ? "outline" : "primary"} loading={favBusy} onClick={toggleFav}>
             {faved ? "★ 已收藏" : "☆ 收藏"}
           </Btn>
+          {/* 关注 = 本机订阅（localStorage），与上面的收藏并存：收藏是「稍后看」，关注是「持续跟进」 */}
+          <WatchButton fullName={fullName} size="sm" />
           <Btn kind="outline" onClick={() => setTab("path")}>
             查看运行方案
           </Btn>

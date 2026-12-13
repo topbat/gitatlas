@@ -16,6 +16,7 @@
 | 首页：增长 Top5 + 组织雷达 + 三入口 + 新上榜 | `/` | `/v1/rankings/:board/movers`、`/v1/meta` | ✅ |
 | 指标口径页 | `/methodology` | 静态（逐榜公式） | ✅ |
 | 采集可观测看板：14 任务 / 成功率 / 积压 / 配额水位 / 新鲜度 / 死信重放 | `/collect` | `/v1/ops/*` | ✅ |
+| 关注 / 订阅清单（匿名，仅本机） | `/watch` | localStorage + `/api/repos` 代理 | ✅ |
 | AI 用量台账（v1 遗留） | `/ops` | `/v1/ops/usage` | ✅ 保留 |
 | 空结果 / 接口不可达时的诚实降级 | 全站 | — | ✅ 缺失一律「—」，不补 0 |
 
@@ -79,9 +80,10 @@
 | 项 | 结果 |
 | --- | --- |
 | `pnpm --filter @gitatlas/shared test` | 36 passed |
-| `pnpm --filter @gitatlas/api test` | 69 passed |
-| `pnpm --filter @gitatlas/collector test` | 44 passed |
-| `pnpm --filter @gitatlas/web test` | 19 passed |
+| `pnpm --filter @gitatlas/rankings test` | 4 passed |
+| `pnpm --filter @gitatlas/api test` | 70 passed |
+| `pnpm --filter @gitatlas/collector test` | 47 passed |
+| `pnpm --filter @gitatlas/web test` | 40 passed |
 | `pnpm -r --if-present test` | 13 个包全绿 |
 | `pnpm -r --if-present typecheck` | 全绿 |
 | `pnpm -r --if-present build` | 全绿（Next 16.5.1） |
@@ -101,7 +103,7 @@ API_BASE=http://127.0.0.1:4100 pnpm --filter @gitatlas/web exec next start -p 32
 
 1. **`most_used` 榜目前为空**：`dependents / downloads / references` 三个代理指标尚无采集源，榜为空是正确行为（页面写明原因）。接入后即出榜。
 2. **每小时重算已接线（2026-12-13）**：`rankings-recompute` 逐榜 `loadBoardData → computeBoard → persistBoard` 写当日 `ranking_snapshots`（同一天重复跑幂等、淘汰行自动删除）；空榜写空且任务仍为 ok，单榜失败不拖垮其它榜、终态失败进 DLQ。快路径 `x-rankings-source: snapshot` 已由重算数据驱动。
-3. **站内订阅 / `/watch` 未做**：导航「关注」为不可点击项，计划排在 M1 末尾或随 M3 通知一起做。
+3. **关注 / `/watch` 已可匿名使用（2026-12-13）**：localStorage 订阅（`gitatlas.watch.v1`）、仓库页「☆ 关注」、`/watch` 列表逐仓取数（健康 / 可学 / 可信度 / 7 日增量，缺则「—」）；**通知投递仍留给 M3**，跨设备同步需账号。详情端点暂不返回 `confidence` / `starsDelta7d`，页面按 30 日序列推算并标注来源。
 4. **Dev 环境 HMR**：dev server 默认只信 `localhost`，用 `127.0.0.1` 打开会阻止 HMR 导致整页不 hydrate（现象：按钮点了没反应）。已在 `next.config.mjs` 加 `allowedDevOrigins`。
 5. **collector 的 `issues-prs`** 只刷新 `repos.open_issues`，issue/PR 生命周期表留 M2；`commits-stats` 用 REST 近 7 天最多 5 页替代 GraphQL，超限标 `truncated` 而不写 0。
 6. **`DbQuotaLedger`** 是单写者读改写；多实例部署要改成原子条件 UPDATE。
@@ -113,5 +115,5 @@ API_BASE=http://127.0.0.1:4100 pnpm --filter @gitatlas/web exec next start -p 32
 
 1. ✅ `rankings-recompute` 已接入 worker：每小时写 `ranking_snapshots`，快路径已生效（2026-12-13 完成）
 2. `most_used` 三个代理指标落到采集任务（`dependents`、`pkg-downloads`）
-3. `/watch`（匿名 + localStorage 收藏/订阅）与首页订阅入口
+3. ✅ `/watch`（匿名 + localStorage 关注）已上线（2026-12-13）；通知投递与跨设备同步随 M3
 4. 进入 M2：深读页 7 Tab + P0 四图 + analyzer 迁移门禁

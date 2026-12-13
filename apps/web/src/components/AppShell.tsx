@@ -18,7 +18,7 @@ const NAV: NavItem[] = [
   { href: "/", label: "首页", match: "/" },
   { href: "/trending/trending_d7", label: "趋势", match: "/trending" },
   { href: "/compare", label: "对比", match: "/compare" },
-  { label: "关注", pending: "关注与通知将在 M2 提供" },
+  { href: "/watch", label: "关注", match: "/watch" },
   { href: "/methodology", label: "方法论", match: "/methodology" },
   { href: "/collect", label: "采集看板", match: "/collect" },
 ];
