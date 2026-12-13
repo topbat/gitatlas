@@ -31,9 +31,22 @@ const ROOT = resolve(PACKAGE_DIR, "..", "..");
 const PYTHON_SRC = join(ROOT, "services", "analyzer", "src");
 const COMMIT_SHA = "deadbeef000";
 
+/**
+ * 默认语料：fixtures + 本仓库里几棵真实的源码树（TS / Python 混合）。
+ * 语料不是「装饰」—— 图型越多、代码越真，门禁才越能抓到适配器漂移。
+ */
 const DEFAULT_REPOS = [
   join(ROOT, "services", "analyzer", "tests", "fixtures"),
   join(ROOT, "apps", "api", "src"),
+  join(ROOT, "apps", "web", "src"),
+  join(ROOT, "packages", "shared", "src"),
+  join(ROOT, "packages", "db", "src"),
+  join(ROOT, "packages", "rankings", "src"),
+  join(ROOT, "services", "collector", "src"),
+  join(ROOT, "services", "deepdive-worker", "src"),
+  join(ROOT, "services", "rag-worker", "src"),
+  join(ROOT, "services", "translator", "src"),
+  join(ROOT, "services", "runbook-worker", "src"),
 ];
 
 /** TS 图型 -> Python CLI --type */
