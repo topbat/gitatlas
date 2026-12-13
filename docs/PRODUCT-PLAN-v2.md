@@ -544,6 +544,8 @@ sequenceDiagram
 > 预算与假设沿 `ROADMAP.md` §7（S 档 ~$355/月 + AI 成本），AI 单仓预算线 ≤$0.15 不变；深读/翻译/图表成本各按其文档分列计量。
 >
 > **M1 执行状态**：见 `M1-STATUS.md`（交付清单、接口表、验证记录、已知边界、M1 尾巴三项）。
+>
+> **M2 执行状态**：见 `M2-STATUS.md`（7 Tab 深读页、接口、四个采集 handler、`most_used` 接线、验证记录；analyzer TS 重写与沙箱验证留 M2.2）。
 
 ---
 
