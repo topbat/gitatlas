@@ -1,6 +1,14 @@
 import { and, asc, desc, eq, gte, inArray, notInArray, sql } from "drizzle-orm";
 import type { Db } from "@gitatlas/db";
-import { metricsDaily, rankingSnapshots, releases as releasesTable, repos, repoScores } from "@gitatlas/db";
+import {
+  dependentsCount as dependentsCountTable,
+  metricsDaily,
+  packageMetrics as packageMetricsTable,
+  rankingSnapshots,
+  releases as releasesTable,
+  repos,
+  repoScores,
+} from "@gitatlas/db";
 import {
   BOARD_META,
   BOARD_RULES,
@@ -31,7 +39,8 @@ import {
  * 榜单计算服务（M1）。
  *
  * - computeBoard：纯函数，输入已归一的 BoardRow，输出 RankingResponse；
- * - buildBoardRows / loadBoardData：把 repos / metrics_daily / repo_scores / releases 归一成 BoardRow；
+ * - buildBoardRows / loadBoardData：把 repos / metrics_daily / repo_scores / releases /
+ *   dependents_count / package_metrics 归一成 BoardRow；
  * - readBoardSnapshot / persistBoard：当日快照快路径与每小时重算的幂等写盘。
  */
 
@@ -92,6 +101,25 @@ export type ReleaseFact = {
   summary: string | null;
 };
 
+/**
+ * 被依赖数（dependents_count 表）。同一仓库可能有多条来源（ecosyste.ms /
+ * 将来的其它源），只在「最新 fetchedAt」的一条上取值，避免把旧快照当今天的数据。
+ */
+export type DependentsFact = {
+  repoId: number;
+  count: number;
+  fetchedAt: Date | string;
+};
+
+/**
+ * 包下载量（package_metrics 表）。同一仓库可能有多个包/生态，取 downloads30d
+ * 最大的一个作为该仓库的使用度代理；null 行直接忽略。
+ */
+export type PackageDownloadsFact = {
+  repoId: number;
+  downloads30d: number | null;
+};
+
 /** 计算榜单所需的最小事实集：缺失即 null，绝不用 0 冒充「无数据」 */
 export type BoardRow = {
   repoId: number;
@@ -133,6 +161,10 @@ export type BuildBoardRowsInput = {
   metrics: MetricPoint[];
   scores: ScoreSnapshot[];
   releases: ReleaseFact[];
+  /** 被依赖数事实；缺省视为「无数据」（不许补 0） */
+  dependentsCounts?: DependentsFact[];
+  /** 包下载量事实；缺省视为「无数据」 */
+  packageDownloads?: PackageDownloadsFact[];
   now?: Date;
 };
 
@@ -229,6 +261,26 @@ export function buildBoardRows(input: BuildBoardRowsInput): BoardRow[] {
 
   const sinceSeries = dayKey(addDays(now, -29));
 
+  // 被依赖数：同仓多源时取 fetchedAt 最新的一条；下载量：取 downloads30d 最大的一条
+  const dependentsByRepo = new Map<number, { count: number; fetchedAt: number }>();
+  for (const fact of input.dependentsCounts ?? []) {
+    if (!isNum(fact.count)) continue;
+    const fetchedAt = asDate(fact.fetchedAt).getTime();
+    const previous = dependentsByRepo.get(fact.repoId);
+    if (!previous || fetchedAt > previous.fetchedAt) {
+      dependentsByRepo.set(fact.repoId, { count: fact.count, fetchedAt });
+    }
+  }
+
+  const downloadsByRepo = new Map<number, number>();
+  for (const fact of input.packageDownloads ?? []) {
+    if (!isNum(fact.downloads30d) || fact.downloads30d < 0) continue;
+    const previous = downloadsByRepo.get(fact.repoId);
+    if (previous === undefined || fact.downloads30d > previous) {
+      downloadsByRepo.set(fact.repoId, fact.downloads30d);
+    }
+  }
+
   return input.repos.map((repo) => {
     const points = (metricsByRepo.get(repo.id) ?? []).filter((p) => p.dt >= since90);
     const facts = releasesByRepo.get(repo.id) ?? [];
@@ -265,8 +317,9 @@ export function buildBoardRows(input: BuildBoardRowsInput): BoardRow[] {
       releases90d: countReleases(facts, addDays(now, -90)),
       releases365d: countReleases(facts, since365),
       contributors90d: null,
-      dependents: null,
-      downloads: null,
+      dependents: dependentsByRepo.get(repo.id)?.count ?? null,
+      downloads: downloadsByRepo.get(repo.id) ?? null,
+      // 生态引用没有可靠源（M2 不编）：null 会让 most_used 需要另外 ≥2 个指标
       references: null,
       series: points
         .filter((p) => p.dt >= sinceSeries)
@@ -723,6 +776,24 @@ export async function loadBoardData(db: Db, opts: LoadBoardDataOptions = {}): Pr
     .where(inArray(repoScores.repoId, ids))
     .orderBy(desc(repoScores.version), desc(repoScores.computedAt));
 
+  // most_used 的两个代理指标：表为空时返回 []，BoardRow 仍是 null（显示「—」）
+  const dependentRows = await db
+    .select({
+      repoId: dependentsCountTable.repoId,
+      count: dependentsCountTable.count,
+      fetchedAt: dependentsCountTable.fetchedAt,
+    })
+    .from(dependentsCountTable)
+    .where(inArray(dependentsCountTable.repoId, ids));
+
+  const packageRows = await db
+    .select({
+      repoId: packageMetricsTable.repoId,
+      downloads30d: packageMetricsTable.downloads30d,
+    })
+    .from(packageMetricsTable)
+    .where(inArray(packageMetricsTable.repoId, ids));
+
   return buildBoardRows({
     now,
     repos: repoRows.map((r) => ({
@@ -744,6 +815,8 @@ export async function loadBoardData(db: Db, opts: LoadBoardDataOptions = {}): Pr
     })),
     metrics: metricRows,
     releases: releaseRows,
+    dependentsCounts: dependentRows,
+    packageDownloads: packageRows,
     scores: scoreRows.map((s) => ({
       repoId: s.repoId,
       kind: s.kind,

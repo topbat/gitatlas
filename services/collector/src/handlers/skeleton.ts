@@ -1,11 +1,12 @@
 /**
- * 其余 8 个任务的骨架（PRODUCT-PLAN-v2 §9.1）。
+ * 尚未实现的 4 个任务骨架（PRODUCT-PLAN-v2 §9.1）：manifest-deps / hf-models /
+ * metrics-rollup / analyze。
  *
  * 纪律：**没有实现就不写库、不编数字**。这些 handler 一律返回 skipped，
  * 看板会显示 `status=skipped + reason=M1 未实现…`；runner 不会把它们算作失败
  * （不进成功率分母、不进 DLQ），因此不会用假数据把红线刷绿。
  *
- * 每个 TODO 都写清「接哪个源、写哪张表、幂等键是什么」，M2 的实现者不需要重读计划。
+ * 每个 TODO 都写清「接哪个源、写哪张表、幂等键是什么」，后续实现者不需要重读计划。
  */
 
 import type { TaskContext, TaskHandlerResult } from "../task-types.js";
@@ -21,62 +22,14 @@ function notImplemented(task: TaskContext["task"], todo: string): TaskHandlerRes
 }
 
 /**
- * TODO(M2)：GraphQL contributors(first:100, after) 分页。
- * 写 contributors（repo_id, login 唯一）与 contributor_stats（repo_id + window_start），
- * 计算 bus_factor / top1_share / commits_90d；中断时按已取页入库（计划 §9.1）。
- */
-export async function contributorsHandler(ctx: TaskContext): Promise<TaskHandlerResult> {
-  return notImplemented(
-    ctx.task,
-    "GraphQL contributors 分页 → contributors + contributor_stats；contributors 表未建（M2）",
-  );
-}
-
-/**
  * TODO(M2)：pushed_at 变化时取 git trees（或 GitHub contents API）解析
  * package.json / pyproject.toml / Cargo.toml / go.mod。
- * 写 repo_deps，幂等键 repo_id + tree_sha；表尚未在 schema 中。
+ * 写 repo_deps，幂等键 repo_id + tree_sha；表已在 schema 中（0005）。
  */
 export async function manifestDepsHandler(ctx: TaskContext): Promise<TaskHandlerResult> {
   return notImplemented(
     ctx.task,
-    "git trees 解析 manifest → repo_deps（repo_id + tree_sha）；表未建（M2）",
-  );
-}
-
-/**
- * TODO(M2)：ecosyste.ms dependents_count（CC BY-SA，需在页面标注来源）。
- * 写 dependents_count(repo_id, source) PK；源宕机必须标 source_unavailable 并显示「—」，
- * 绝不能写 0（docs/ARCHITECTURE.md §4.4 降级原则）。
- */
-export async function dependentsHandler(ctx: TaskContext): Promise<TaskHandlerResult> {
-  return notImplemented(
-    ctx.task,
-    "ecosyste.ms → dependents_count(repo_id, source)；源失败显示 — 而非 0",
-  );
-}
-
-/**
- * TODO(M2)：npm registry / pypistats / crates.io 三源下载量。
- * 写 downloads 聚合（pkg + date 幂等）；PyPI 2026-08-24 口径断裂需在 UI 标注
- * （docs/METRICS.md §1.2），不能直接算同比。
- */
-export async function pkgDownloadsHandler(ctx: TaskContext): Promise<TaskHandlerResult> {
-  return notImplemented(
-    ctx.task,
-    "npm/PyPI/crates 下载量 → downloads(pkg, date)；注意 PyPI 口径断点",
-  );
-}
-
-/**
- * TODO(M2)：GitHub Advisory DB + OSV 批量查询。
- * 写 advisories（GHSA/CVE 主键）与 repo_advisories（repo_id + advisory_id 唯一），
- * 并对每个新公告追加 repo_events(type=advisory)，供订阅与端到端新鲜度使用。
- */
-export async function advisoriesHandler(ctx: TaskContext): Promise<TaskHandlerResult> {
-  return notImplemented(
-    ctx.task,
-    "GH Advisory + OSV → advisories / repo_advisories + repo_events(advisory)",
+    "git trees 解析 manifest → repo_deps（repo_id + tree_sha）",
   );
 }
 
