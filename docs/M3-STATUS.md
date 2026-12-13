@@ -101,7 +101,7 @@
 | --- | --- |
 | 全仓构建（删空 dist 重建） | ✅ `pnpm -r --if-present build` 退出 0 |
 | 全仓 typecheck | ✅ 退出 0 |
-| 全仓测试 | ✅ 460 通过：shared 55 / web 80 / analyzer 14 / db 1 / coach 4 / ai-gateway 4 / diagram-builder 20 / diff 4 / deepdive 5 / rag 7 / runbook 18 / rankings 8 / translator 31 / collector 97 / api 112 |
+| 全仓测试 | ✅ 461 通过：shared 55 / web 80 / analyzer 14 / db 1 / coach 4 / ai-gateway 4 / diagram-builder 20 / diff 4 / deepdive 5 / rag 7 / runbook 18 / rankings 8 / translator 31 / collector 97 / api 113 |
 | 分析器 parity | ✅ 11 棵源码树 × 3 图型 = 27 次对比，全部 1.0000 |
 | 7 Tab 契约回归 `verify_tabs.py` | ✅ 4 个 demo 仓 × 7 Tab 全过 |
 | M3 契约回归 `verify_m3.py` | ✅ 25/25：auth 未配置时 `authEnabled=false`、通知幂等与已读一致、问答契约与降级 |
@@ -114,6 +114,8 @@
 3. **关注与通知断开**：关注按钮只写 localStorage，服务端 `subscriptions` 收不到，通知永远不会来。补 BFF 订阅代理并 best-effort 同步（含串行化）。
 4. **deepdive-worker 测试被默认 5s 超时误杀**：PGlite 建库 + 7 章持久化本机约 20s，补 60s 配置。
 5. 合并冲突（`tasks.ts` / `skeleton.ts` / `vitest.config.ts` / `mkdocs.yml`）按「两个 handler 都保留、骨架只剩 2 个任务」解决。
+6. **`lastRun` 不确定（CI 抓到的真 bug）**：`DISTINCT ON (task)` 只按 `startedAt DESC` 排序，同一毫秒入库的多次运行顺序由查询计划决定，CI 上「最近一次运行」随机变成 `failed`。补 `id DESC` 兜底并加同毫秒回归用例。
+7. **文案还停留在「等 M3」**：文档 Tab 的 note 无条件写「translations 无行，等 M3 翻译流水线接入」——既过期，又在有译文时撒谎。改为按实际译出块数陈述（`n/m 块` 或「缺译文的块只显示原文」），测试断言文案不再出现 M3、也不暗示有译文。
 
 ---
 
