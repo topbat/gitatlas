@@ -898,6 +898,10 @@ table.data .num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* cron 表达式 / 时间戳 / owner/repo：窄屏下宁可让表格横向滚动，也不要一个字一行 */
+.data td.mono {
+  white-space: nowrap;
+}
 .num-strong {
   font-weight: 700;
   color: var(--signal);
