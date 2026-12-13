@@ -8,6 +8,7 @@ import {
 import { askRoute } from "./routes-ask.js";
 import { learnRoute } from "./routes-user.js";
 import { orchestrateRoute } from "./routes-orchestrate.js";
+import { collectRoute } from "./routes-collect.js";
 import type { Embedder, GatewayClient } from "@gitatlas/rag-worker";
 import type { RunbookStore } from "./types.js";
 
@@ -39,6 +40,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
   };
 
   await app.register(rankingsRoute, pluginOptions);
+  await app.register(collectRoute, pluginOptions);
   await app.register(repoRoute, pluginOptions);
   await app.register(deepDiveRoute, pluginOptions);
   await app.register(diagramsRoute, pluginOptions);
