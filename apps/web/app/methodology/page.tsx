@@ -85,9 +85,9 @@ export default function MethodologyPage() {
       </div>
 
       <div className="callout warn">
-        <b>增长率为什么要收缩？</b> 直接用百分比会让小仓库霸榜。v2 使用{" "}
+        <b>增长率为什么要收缩？</b> 直接用百分比会让小仓库霸榜。增长类信号一律用{" "}
         <span className="mono">shrunk_growth = ΔS_n / (S(t−n) + 500)^0.6</span>（对低基数降权），
-        再乘可信度 <span className="mono">C</span> 得到 <span className="mono">rank_score</span>；
+        再乘可信度 <span className="mono">C</span> 参与排序（增长最快的 30d 榜直接以它为排序分，趋势榜以它的同类百分位为 0.5 权重）；
         展示的百分比始终是裸增长率 <span className="mono">g_n = ΔS_n / max(S(t−n), 100)</span>，与排序分显式区分。
       </div>
 

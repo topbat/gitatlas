@@ -97,8 +97,8 @@ export const BOARD_META: Record<
   trending_d7: {
     label: "7 日最快增长",
     hint: "7d 窗口",
-    desc: "7 日窗口的收缩增长率：ΔS7 / (S(t-7)+500)^0.6 × C；排除归档与可信度 C < 0.4。",
-    formula: "ΔS7 / (S(t-7) + 500)^0.6 × C",
+    desc: "0.5×7 日增长百分位 + 0.2×commit + 0.15×release + 0.15×社区；排除归档与创建 < 7 天。",
+    formula: "0.5×growth7d_pct + 0.2×commit + 0.15×release + 0.15×community",
   },
   fastest: {
     label: "增长最快（30d）",
@@ -300,6 +300,20 @@ export function normalizeRankingResponse(raw: unknown, board: RankingBoard): Ran
   const root = asRecord(raw);
   const arr = Array.isArray(raw) ? raw : Array.isArray(root?.items) ? (root?.items as unknown[]) : null;
   if (!arr) return null;
+  /*
+   * 200 + 空数组是**有效结果**（该榜无符合准入的仓库，或数据源尚未接入），
+   * 不能当成"接口不可用"回落到演示数据——否则用户会看到不存在的仓库被标成"演示数据"上榜。
+   * 只有请求失败 / 形状不合契约才回落。
+   */
+  if (arr.length === 0) {
+    return {
+      board,
+      asOf: str(root?.asOf) ?? str(root?.as_of) ?? new Date().toISOString(),
+      source: str(root?.source) ?? undefined,
+      scoring: normalizeScoring(root?.scoring),
+      items: [],
+    };
+  }
   const items = arr
     .map((item, i) => normalizeItem(item, i))
     .filter((item): item is RankingItem => item !== null);
@@ -319,8 +333,26 @@ export function normalizeRankingResponse(raw: unknown, board: RankingBoard): Ran
     board,
     asOf: str(root?.asOf) ?? str(root?.as_of) ?? new Date().toISOString(),
     source: str(root?.source) ?? undefined,
-    scoring: SCORING_META,
+    /*
+     * 口径元信息必须透传后端的 scoring：六个榜的公式并不相同（趋势榜是百分位复合分，
+     * 增长最快榜才是收缩增长率 × C）。此处若回填本地常量，页面就会把口径写错。
+     */
+    scoring: normalizeScoring(root?.scoring),
     items,
+  };
+}
+
+function normalizeScoring(raw: unknown): ScoringMeta {
+  const r = asRecord(raw);
+  const version = str(r?.version);
+  const formula = str(r?.formula);
+  const k = num(r?.k);
+  const alpha = num(r?.alpha);
+  return {
+    version: version ?? SCORING_META.version,
+    k: k ?? SCORING_META.k,
+    alpha: alpha ?? SCORING_META.alpha,
+    formula: formula ?? SCORING_META.formula,
   };
 }
 

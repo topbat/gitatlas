@@ -128,7 +128,8 @@ export async function rankingsRoute(app: FastifyInstance, { db }: PluginOptions)
       asOf: computed.asOf,
       source: "live",
       basis: "starsDelta7d / 7",
-      scoring: SCORING_META,
+      // movers 不是主榜，排序依据是日均增量而不是主榜分，公式不能复用主榜那条
+      scoring: { ...SCORING_META, formula: "movers: sort by ΔS7 / 7 (admission rules from the board)" },
       items,
     };
   });

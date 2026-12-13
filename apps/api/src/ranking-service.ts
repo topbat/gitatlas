@@ -37,6 +37,16 @@ import {
 
 const DAY_MS = 86_400_000;
 
+/**
+ * 逐榜的 scoring 元信息。
+ *
+ * 为什么不能直接返回 SCORING_META：trending/new/active/most_used 的排序分是百分位复合分，
+ * fastest 才是收缩增长率 × C。把一条公式写给六个榜，等于在口径页说谎。
+ */
+function scoringFor(board: RankingBoard) {
+  return { ...SCORING_META, formula: BOARD_META[board].formula };
+}
+
 export type RepoInput = {
   id: number;
   fullName: string;
@@ -599,7 +609,7 @@ export function computeBoard(
     board,
     asOf,
     source: opts.source ?? "live",
-    scoring: SCORING_META,
+    scoring: scoringFor(board),
     items: ranked.map((s) => toRankingItem(s.row, s.facts, s.score, s.why)),
   };
 }
@@ -807,7 +817,7 @@ export async function readBoardSnapshot(
     board,
     asOf: `${dt}T00:00:00.000Z`,
     source: "snapshot",
-    scoring: SCORING_META,
+    scoring: scoringFor(board),
     items,
   };
 }

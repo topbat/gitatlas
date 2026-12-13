@@ -147,7 +147,10 @@ test("normalizeRankingResponse：兼容 legacy 形状 + snake_case", () => {
 
 test("normalizeRankingResponse：不可用形状返回 null，缺失字段保持 null", () => {
   assert.equal(normalizeRankingResponse(null, "new"), null);
-  assert.equal(normalizeRankingResponse({ items: [] }, "new"), null);
+  // 200 + 空数组是「该榜没有合格项目」的合法结果，不是接口故障
+  const empty = normalizeRankingResponse({ items: [] }, "new");
+  assert.ok(empty);
+  assert.deepEqual(empty!.items, []);
   assert.equal(normalizeRankingResponse({ items: [{ stars: 1 }] }, "new"), null);
 
   // 旧版 /v1/rankings 只有仓库行（无 series / why / 增量 / 可信度）→ 视为接口未就绪
@@ -187,4 +190,40 @@ test("facetValues：语言/分类按出现次数降序", () => {
     languages: ["Python", "Go"],
     categories: ["agent", "infra", "llm"],
   });
+});
+
+test("normalizeRankingResponse��200 + ��������Ч��live ���������䵽��ʾ����", () => {
+  /*
+   * most_used ���ڲ��� dependents/��������ʱ���кϷ��� 0 ��������ʱ����������ʾģʽ��
+   * ���ûῴ����ٵ� huggingface/transformers ���а��ϡ�
+   */
+  const parsed = normalizeRankingResponse(
+    { board: "most_used", asOf: "2026-12-13T00:00:00.000Z", source: "live", items: [] },
+    "most_used",
+  );
+  assert.ok(parsed);
+  assert.equal(parsed!.source, "live");
+  assert.deepEqual(parsed!.items, []);
+});
+
+test("normalizeRankingResponse����� scoring ͸����ֻ�ڱ�ʧȥʱ�Ż���", () => {
+  const fresh = normalizeRankingResponse(
+    {
+      board: "trending_d7",
+      asOf: "2026-12-13T00:00:00.000Z",
+      source: "live",
+      scoring: { version: "rank/v1", k: 500, alpha: 0.6, formula: "custom-formula" },
+      items: [item({ fullName: "a" })],
+    },
+    "trending_d7",
+  );
+  assert.ok(fresh);
+  assert.equal(fresh!.scoring?.formula, "custom-formula");
+
+  const legacy = normalizeRankingResponse(
+    { board: "trending_d7", items: [item({ fullName: "a" })] },
+    "trending_d7",
+  );
+  assert.ok(legacy);
+  assert.ok((legacy!.scoring?.formula ?? "").length > 0);
 });

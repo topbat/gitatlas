@@ -141,7 +141,7 @@ function EmptyBoard({ board, filters }: { board: RankingBoard; filters: BoardFil
         </>
       ) : (
         <>
-          榜单服务尚未返回任何条目（准入条件：{BOARD_META[board].desc}）。
+          榜单服务尚未返回任何条目（准入条件：{BOARD_META[board].desc.replace(/。$/, "")}）。
           可稍后刷新，或先看{" "}
           <Link href="/trending/trending_d7" className="link">
             7 日增长榜
@@ -231,13 +231,15 @@ export default async function TrendingPage({ params, searchParams }: PageProps) 
               · 演示数据（后端未连接，展示内置样例）
             </span>
           )}
-          <span>· 公式 {data.scoring?.formula ?? "rank_score = ΔS7 / (S(t-7)+500)^0.6 × C"}</span>
+          {data.items.length > 0 && (
+            <span>· 公式 {data.scoring?.formula ?? meta.formula}</span>
+          )}
         </div>
       </div>
 
       <div className="callout">
         <b>为什么不是又一个 Trending？</b> 每个条目都给出可验证的因子与置信度，而不是只给一个排名；
-        排序只用 <span className="mono">rank_score</span>（收缩增长率 × C），展示的 7 日百分比是裸增长率。
+        排序只用本榜的 <span className="mono">rank_score</span>（见上方公式），展示的增量与百分比是裸数据，不当排序依据。
         <span className="mono">C &lt; 0.4</span> 的仓库不进入主榜，防刷检测会标记异常增长形态。完整公式见{" "}
         <Link href="/methodology" className="link">
           方法论

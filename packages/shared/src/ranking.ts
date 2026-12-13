@@ -172,30 +172,46 @@ export const rankingResponseSchema = z.object({
 });
 export type RankingResponse = z.infer<typeof rankingResponseSchema>;
 
-export const BOARD_META: Record<RankingBoard, { label: string; description: string }> = {
+/**
+ * 每个榜的**真实**排序公式。
+ *
+ * 为什么 formula 必须逐榜给出而共用一个：trending_d1/d7 是百分位复合分（0–100），
+ * fastest 才是收缩增长率 × C，两者量纲不同。前端/文档页直接展示这个字符串，
+ * 若共用一条会把「7 日热门」的口径写错——这个站的卖点就是口径可验证，不能含糊。
+ */
+export const BOARD_META: Record<
+  RankingBoard,
+  { label: string; description: string; formula: string }
+> = {
   trending_d1: {
     label: "今日热门",
-    description: "0.5×增长 + 0.2×commit + 0.15×release + 0.15×社区；排除归档与创建 < 7 天",
+    description: "0.5×增长百分位 + 0.2×commit 活跃 + 0.15×release 活跃 + 0.15×社区活跃；排除归档与创建 < 7 天",
+    formula: "rank_score = 0.5×P(ΔS1/(S(t-1)+500)^0.6×C) + 0.2×P(commits) + 0.15×P(releases) + 0.15×P(community)",
   },
   trending_d7: {
     label: "7 日热门",
-    description: "0.5×7 日增长 + 0.2×commit + 0.15×release + 0.15×社区；排除归档与创建 < 7 天",
+    description: "0.5×7 日增长百分位 + 0.2×commit 活跃 + 0.15×release 活跃 + 0.15×社区活跃；排除归档与创建 < 7 天",
+    formula: "rank_score = 0.5×P(ΔS7/(S(t-7)+500)^0.6×C) + 0.2×P(commits) + 0.15×P(releases) + 0.15×P(community)",
   },
   fastest: {
     label: "增长最快（30d）",
     description: "30 日收缩增长率 × 可信度 C；star ≥ 500，C ≥ 0.5",
+    formula: "rank_score = ΔS30 / (S(t-30) + 500)^0.6 × C",
   },
   most_used: {
     label: "使用最广",
     description: "被依赖 / 下载量 / 生态引用加权；至少 2 个代理指标可用",
+    formula: "rank_score = Σ wᵢ × P(log1p(xᵢ))，缺失维度按剩余权重归一",
   },
   new: {
     label: "新项目",
     description: "0.4×增长 + 0.3×可学习性 + 0.3×健康；创建 ≤ 180 天，star ≥ 100",
+    formula: "rank_score = 0.4×P(growth) + 0.3×learnability + 0.3×health",
   },
   active: {
     label: "最活跃",
     description: "commit + PR + issue + release 的 90 天加权；排除归档",
+    formula: "rank_score = 0.4×P(log1p(commits90d)) + 0.3×P(prs90d) + 0.15×P(issues90d) + 0.15×P(releases90d)",
   },
 };
 
