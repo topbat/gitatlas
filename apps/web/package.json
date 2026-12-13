@@ -10,6 +10,7 @@
     "test": "node --import tsx --test src/lib/format.test.ts src/lib/ranking.test.ts src/lib/watchlist.test.ts src/lib/watch-metrics.test.ts src/lib/dossier.test.ts"
   },
   "dependencies": {
+    "@gitatlas/shared": "workspace:^",
     "@xyflow/react": "^13.1.0",
     "next": "^16.0.0",
     "react": "^19.0.0",
